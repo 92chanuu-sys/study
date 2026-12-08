@@ -1,0 +1,2558 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>스터디 트래커 — 목표별 진도 체크 & 실시간 공부 그룹</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+    body {
+      font-family: 'Inter', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    .progress-bar-fill {
+      transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .chapter-list::-webkit-scrollbar {
+      width: 6px;
+    }
+    .chapter-list::-webkit-scrollbar-thumb {
+      background-color: rgba(148, 163, 184, 0.45);
+      border-radius: 9999px;
+    }
+    .toast-enter {
+      animation: toastSlideUp 0.25s ease-out forwards;
+    }
+    @keyframes toastSlideUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen transition-colors duration-200">
+
+  <!-- Top Navigation Header -->
+  <header class="sticky top-0 z-30 bg-white/90 dark:bg-slate-900/90 backdrop-blur border-b border-slate-200 dark:border-slate-800">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+          <i data-lucide="book-open-check" class="w-5 h-5"></i>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-base sm:text-lg font-bold tracking-tight truncate">스터디 트래커</h1>
+          <p class="text-xs text-slate-500 dark:text-slate-400 hidden md:block">목표별 과목·단원 진도와 Firebase 실시간 공부 그룹</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <!-- Live Studying Status Pill (visible on mobile & desktop) -->
+        <button id="btn-header-live-toggle" type="button" title="공부 중 상태 전환"
+          class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all">
+          <span id="header-live-dot" class="w-2 h-2 rounded-full bg-slate-400 shrink-0"></span>
+          <span id="header-live-text" class="tabular-nums">공부 시작</span>
+        </button>
+
+        <button id="btn-theme-toggle" type="button" title="다크 모드 전환"
+          class="p-2 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+          <i data-lucide="moon" class="w-5 h-5 dark:hidden"></i>
+          <i data-lucide="sun" class="w-5 h-5 hidden dark:block"></i>
+        </button>
+
+        <button id="btn-open-add-goal" type="button"
+          class="inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] text-white text-xs sm:text-sm font-semibold shadow-sm transition-all">
+          <i data-lucide="flag" class="w-4 h-4"></i>
+          <span class="hidden xs:inline sm:inline">목표 추가</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-6xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+
+    <!-- Overview KPI Cards -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4" aria-label="학습 요약">
+      <!-- Active Goal Progress -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+        <div class="flex items-center justify-between mb-2">
+          <span id="kpi-goal-label" class="text-xs font-semibold text-slate-500 dark:text-slate-400 truncate pr-2">선택 목표 진도율</span>
+          <span class="w-7 h-7 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
+            <i data-lucide="trending-up" class="w-4 h-4"></i>
+          </span>
+        </div>
+        <div class="flex items-baseline gap-2">
+          <span id="kpi-overall-pct" class="text-2xl sm:text-3xl font-bold tracking-tight">0%</span>
+          <span id="kpi-overall-units" class="text-xs text-slate-500 dark:text-slate-400">0/0 완료</span>
+        </div>
+        <div class="mt-3 w-full h-2 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+          <div id="kpi-overall-bar" class="h-full bg-indigo-600 rounded-full progress-bar-fill" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <!-- Subjects Status in Active Goal -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">과목 완강 현황</span>
+          <span class="w-7 h-7 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+            <i data-lucide="layers" class="w-4 h-4"></i>
+          </span>
+        </div>
+        <div class="flex items-baseline gap-2">
+          <span id="kpi-subjects-done" class="text-2xl sm:text-3xl font-bold tracking-tight">0</span>
+          <span id="kpi-subjects-total" class="text-xs text-slate-500 dark:text-slate-400">/ 0과목 완강</span>
+        </div>
+        <p id="kpi-subjects-sub" class="mt-2.5 text-xs text-slate-500 dark:text-slate-400 truncate">진행 중인 과목 0개</p>
+      </div>
+
+      <!-- Today's Study & Focus Time -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">오늘의 학습</span>
+          <span class="w-7 h-7 rounded-lg bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+            <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+          </span>
+        </div>
+        <div class="flex items-baseline gap-2">
+          <span id="kpi-today-done" class="text-2xl sm:text-3xl font-bold tracking-tight">0</span>
+          <span id="kpi-today-total" class="text-xs text-slate-500 dark:text-slate-400">/ 0 할 일</span>
+        </div>
+        <p id="kpi-focus-mins" class="mt-2.5 text-xs text-slate-500 dark:text-slate-400 truncate">오늘 공부 시간 0분</p>
+      </div>
+
+      <!-- Active Goal D-Day -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">목표 D-Day</span>
+          <span class="w-7 h-7 rounded-lg bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
+            <i data-lucide="calendar-clock" class="w-4 h-4"></i>
+          </span>
+        </div>
+        <div class="flex items-baseline gap-2">
+          <span id="kpi-dday-badge" class="text-2xl sm:text-3xl font-bold tracking-tight text-rose-600 dark:text-rose-400">-</span>
+        </div>
+        <p id="kpi-dday-title" class="mt-2.5 text-xs text-slate-500 dark:text-slate-400 truncate">등록된 목표일 없음</p>
+      </div>
+    </section>
+
+    <!-- Main View Tabs -->
+    <nav class="flex items-center gap-1 p-1 bg-slate-200/70 dark:bg-slate-800/80 rounded-xl w-full sm:w-fit overflow-x-auto" aria-label="메인 탭">
+      <button type="button" data-tab="goals"
+        class="tab-btn whitespace-nowrap flex-1 sm:flex-initial px-4 py-2 rounded-lg text-sm font-semibold transition-all bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-sm">
+        목표 · 진도
+      </button>
+      <button type="button" data-tab="groups"
+        class="tab-btn whitespace-nowrap flex-1 sm:flex-initial px-4 py-2 rounded-lg text-sm font-semibold transition-all text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white inline-flex items-center justify-center gap-1.5">
+        <span>공부 그룹</span>
+        <span id="tab-group-live-count" class="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300">0</span>
+      </button>
+      <button type="button" data-tab="today"
+        class="tab-btn whitespace-nowrap flex-1 sm:flex-initial px-4 py-2 rounded-lg text-sm font-semibold transition-all text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white">
+        오늘의 학습 · 타이머
+      </button>
+      <button type="button" data-tab="analytics"
+        class="tab-btn whitespace-nowrap flex-1 sm:flex-initial px-4 py-2 rounded-lg text-sm font-semibold transition-all text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white">
+        통계 · 백업
+      </button>
+    </nav>
+
+    <!-- TAB 1: Goals -> Subjects -> Chapters View -->
+    <section id="view-goals" class="space-y-5">
+      <!-- Goal Switcher Strip -->
+      <div class="space-y-2.5">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">나의 목표 목록</h2>
+          <span id="goals-count-label" class="text-xs text-slate-400">0개 목표</span>
+        </div>
+        <div id="goals-strip" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+      </div>
+
+      <!-- Active Goal Detail Header & Controls -->
+      <div id="active-goal-panel" class="space-y-4">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
+          <div class="min-w-0 space-y-1">
+            <div class="flex flex-wrap items-center gap-2">
+              <span id="active-goal-cat" class="px-2.5 py-0.5 rounded-md text-xs font-semibold bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400">카테고리</span>
+              <span id="active-goal-dday" class="px-2.5 py-0.5 rounded-md text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">D-Day</span>
+            </div>
+            <h2 id="active-goal-title" class="text-lg sm:text-xl font-bold text-slate-900 dark:text-white truncate">목표를 선택하세요</h2>
+            <p id="active-goal-summary" class="text-xs text-slate-500 dark:text-slate-400">과목과 세부 단원을 추가해 진도를 관리해 보세요.</p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <button id="btn-open-add-subject" type="button"
+              class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs sm:text-sm font-semibold hover:opacity-90 transition-opacity">
+              <i data-lucide="plus" class="w-4 h-4"></i>
+              <span>시험 과목 추가</span>
+            </button>
+            <button id="btn-edit-active-goal" type="button" title="목표 수정"
+              class="p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-500 hover:text-slate-800 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+              <i data-lucide="pencil" class="w-4 h-4"></i>
+            </button>
+            <button id="btn-delete-active-goal" type="button" title="목표 삭제"
+              class="p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-500 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors">
+              <i data-lucide="trash-2" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Subject Filter & Search Bar -->
+        <div class="flex flex-col sm:flex-row gap-2.5 items-stretch sm:items-center justify-between">
+          <div class="flex items-center gap-2">
+            <select id="status-filter" aria-label="진행 상태 필터"
+              class="px-3 py-1.5 rounded-lg text-xs font-medium bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="all">상태: 전체 과목</option>
+              <option value="in-progress">진행 중</option>
+              <option value="completed">완료됨</option>
+            </select>
+          </div>
+          <div class="relative flex-1 sm:max-w-xs">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+            <input id="search-input" type="text" placeholder="과목명·세부 단원 검색..."
+              class="w-full pl-9 pr-3 py-1.5 rounded-lg text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+        </div>
+
+        <!-- Subjects Grid -->
+        <div id="subjects-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+
+        <!-- Empty Subjects State -->
+        <div id="subjects-empty" class="hidden bg-white dark:bg-slate-900 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 p-10 text-center">
+          <div class="w-12 h-12 mx-auto mb-3 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-400 flex items-center justify-center">
+            <i data-lucide="book-plus" class="w-6 h-6"></i>
+          </div>
+          <h3 class="text-sm font-semibold text-slate-700 dark:text-slate-200">표시할 시험 과목이 없습니다</h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">위의 '시험 과목 추가' 버튼을 눌러 국어·영어·전공 등 과목을 등록해 보세요.</p>
+        </div>
+      </div>
+
+      <!-- Empty Goals State -->
+      <div id="goals-empty" class="hidden bg-white dark:bg-slate-900 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 p-12 text-center">
+        <div class="w-12 h-12 mx-auto mb-3 rounded-2xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-500 flex items-center justify-center">
+          <i data-lucide="flag" class="w-6 h-6"></i>
+        </div>
+        <h3 class="text-base font-bold text-slate-800 dark:text-slate-100">아직 등록된 목표가 없습니다</h3>
+        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">상단의 '목표 추가' 버튼으로 공무원 시험, 자격증 등 공부 목표를 먼저 만들어 보세요.</p>
+      </div>
+    </section>
+
+    <!-- TAB 2: Study Groups (Firebase Realtime Database Synced) -->
+    <section id="view-groups" class="hidden space-y-5">
+      <!-- Firebase Connection Status Banner -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 shadow-sm">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span id="fb-status-dot" class="w-2.5 h-2.5 rounded-full bg-amber-400 shrink-0"></span>
+          <div class="min-w-0">
+            <p id="fb-status-text" class="text-xs font-semibold text-slate-800 dark:text-slate-100 truncate">Firebase 연결 확인 중...</p>
+            <p id="fb-status-sub" class="text-[11px] text-slate-500 dark:text-slate-400 truncate">study-8e05f Realtime Database</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button id="btn-fb-sync-now" type="button"
+            class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors">
+            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+            <span>지금 동기화</span>
+          </button>
+          <button id="btn-open-fb-settings" type="button"
+            class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold text-slate-600 dark:text-slate-300 transition-colors">
+            <i data-lucide="settings" class="w-3.5 h-3.5"></i>
+            <span>DB 설정</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Group Switcher & Create/Join Bar -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div id="groups-tabs" class="flex flex-wrap items-center gap-2"></div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button id="btn-open-join-group" type="button"
+            class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs sm:text-sm font-semibold transition-colors">
+            <i data-lucide="key-round" class="w-4 h-4"></i>
+            <span>초대코드 참여</span>
+          </button>
+          <button id="btn-open-add-group" type="button"
+            class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition-colors">
+            <i data-lucide="users" class="w-4 h-4"></i>
+            <span>그룹 만들기</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Active Group Workspace -->
+      <div id="active-group-panel" class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <!-- Left: Live Group Members & Shared Time -->
+        <div class="lg:col-span-8 space-y-4">
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm p-5">
+            <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3 pb-4 border-b border-slate-100 dark:border-slate-800">
+              <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-2 mb-1">
+                  <h2 id="group-title" class="text-lg font-bold text-slate-900 dark:text-white truncate">그룹명</h2>
+                  <span id="group-studying-pill" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                    <span id="group-studying-count">0명 공부 중</span>
+                  </span>
+                </div>
+                <p id="group-desc" class="text-xs text-slate-500 dark:text-slate-400">그룹 설명</p>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <button id="btn-copy-invite" type="button"
+                  class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors">
+                  <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                  <span id="group-invite-code">CODE</span>
+                </button>
+                <button id="btn-leave-group" type="button" title="그룹 나가기"
+                  class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors">
+                  <i data-lucide="log-out" class="w-4 h-4"></i>
+                </button>
+              </div>
+            </div>
+
+            <!-- Group Summary Stats -->
+            <div class="grid grid-cols-3 gap-3 py-4 border-b border-slate-100 dark:border-slate-800 text-center">
+              <div class="bg-slate-50 dark:bg-slate-800/50 rounded-xl p-2.5">
+                <p class="text-[11px] text-slate-500 dark:text-slate-400">총 멤버</p>
+                <p id="group-stat-members" class="text-base font-bold mt-0.5">0명</p>
+              </div>
+              <div class="bg-slate-50 dark:bg-slate-800/50 rounded-xl p-2.5">
+                <p class="text-[11px] text-slate-500 dark:text-slate-400">그룹 합산 공부 시간</p>
+                <p id="group-stat-total-time" class="text-base font-bold text-indigo-600 dark:text-indigo-400 mt-0.5 tabular-nums">0분</p>
+              </div>
+              <div class="bg-slate-50 dark:bg-slate-800/50 rounded-xl p-2.5">
+                <p class="text-[11px] text-slate-500 dark:text-slate-400">현재 1위</p>
+                <p id="group-stat-leader" class="text-base font-bold truncate mt-0.5">-</p>
+              </div>
+            </div>
+
+            <!-- Members List (Live Status & Time) -->
+            <div class="pt-4 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <h3 class="text-xs font-bold text-slate-500 dark:text-slate-400">멤버별 실시간 현황 · 오늘 공부 시간 순</h3>
+                <span id="group-last-sync" class="text-[11px] text-slate-400">동기화 대기</span>
+              </div>
+              <ul id="group-members-list" class="space-y-2.5"></ul>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: My Live Status Control -->
+        <div class="lg:col-span-4 space-y-4">
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm p-5 space-y-4">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-bold">내 공부 상태 공유</h3>
+              <span id="my-live-badge" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">휴식 중</span>
+            </div>
+
+            <div class="space-y-3">
+              <div>
+                <label for="my-nickname-input" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">내 닉네임</label>
+                <input id="my-nickname-input" type="text" maxlength="16" placeholder="닉네임 입력"
+                  class="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+              <div>
+                <label for="my-subject-select" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">지금 공부 중인 과목</label>
+                <select id="my-subject-select"
+                  class="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                </select>
+              </div>
+            </div>
+
+            <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 text-center">
+              <p class="text-[11px] text-slate-500 dark:text-slate-400">오늘 내가 공유한 순공 시간</p>
+              <p id="my-shared-time-display" class="text-2xl font-bold tabular-nums text-indigo-600 dark:text-indigo-400 mt-0.5">00:00:00</p>
+            </div>
+
+            <button id="btn-group-live-toggle" type="button"
+              class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold flex items-center justify-center gap-2 shadow-sm transition-colors">
+              <i data-lucide="play-circle" class="w-4 h-4"></i>
+              <span id="label-group-live-toggle">지금 공부 시작하기</span>
+            </button>
+            <p class="text-[11px] text-slate-400 leading-relaxed">
+              공부 시작·종료 시점에만 Firebase에 기록하고, 화면에서는 1초마다 실시간 계산하여 무료 할당량을 아낍니다.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Empty Groups State -->
+      <div id="groups-empty" class="hidden bg-white dark:bg-slate-900 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 p-12 text-center">
+        <div class="w-12 h-12 mx-auto mb-3 rounded-2xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-500 flex items-center justify-center">
+          <i data-lucide="users" class="w-6 h-6"></i>
+        </div>
+        <h3 class="text-base font-bold text-slate-800 dark:text-slate-100">참여 중인 공부 그룹이 없습니다</h3>
+        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">'그룹 만들기'로 새 방을 만들거나, 친구의 '초대코드 참여'로 바로 합류해 보세요.</p>
+      </div>
+    </section>
+
+    <!-- TAB 3: Today's Study & Pomodoro Timer -->
+    <section id="view-today" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-5">
+      <!-- Daily Checklist -->
+      <div class="lg:col-span-7 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm p-5 flex flex-col">
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <h2 class="text-base font-bold">오늘의 학습 체크리스트</h2>
+            <p id="today-date-label" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5"></p>
+          </div>
+          <button id="btn-clear-done-tasks" type="button"
+            class="text-xs font-medium text-slate-500 hover:text-rose-600 dark:text-slate-400 dark:hover:text-rose-400 transition-colors">
+            완료 항목 정리
+          </button>
+        </div>
+
+        <form id="form-add-task" class="flex flex-col sm:flex-row gap-2 mb-4">
+          <select id="task-subject-select" aria-label="관련 과목 선택"
+            class="sm:w-44 px-3 py-2 rounded-xl text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="">과목 연결 (선택)</option>
+          </select>
+          <input id="task-title-input" type="text" required placeholder="오늘 공부할 내용을 입력하세요..."
+            class="flex-1 px-3.5 py-2 rounded-xl text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <button type="submit"
+            class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold transition-colors shrink-0">
+            추가
+          </button>
+        </form>
+
+        <ul id="today-tasks-list" class="space-y-2 flex-1"></ul>
+        <div id="today-tasks-empty" class="hidden py-10 text-center text-xs text-slate-400">
+          오늘의 학습 목표를 추가해 보세요!
+        </div>
+      </div>
+
+      <!-- Pomodoro Focus Timer -->
+      <div class="lg:col-span-5 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm p-5 flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="text-base font-bold">집중 타이머</h2>
+            <button id="btn-sound-toggle" type="button" title="알림음 켜기/끄기"
+              class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors">
+              <i data-lucide="volume-2" id="icon-sound-on" class="w-3.5 h-3.5"></i>
+              <i data-lucide="volume-x" id="icon-sound-off" class="w-3.5 h-3.5 hidden"></i>
+              <span id="label-sound">알림음 켜짐</span>
+            </button>
+          </div>
+
+          <div class="grid grid-cols-3 gap-1.5 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl mb-6">
+            <button type="button" data-mins="25" data-mode="집중 (25분)" class="timer-preset py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-sm transition-all">25분 집중</button>
+            <button type="button" data-mins="50" data-mode="딥워크 (50분)" class="timer-preset py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 transition-all">50분 딥워크</button>
+            <button type="button" data-mins="5" data-mode="휴식 (5분)" class="timer-preset py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 transition-all">5분 휴식</button>
+          </div>
+
+          <div class="text-center py-4">
+            <span id="timer-mode-label" class="inline-block px-3 py-1 rounded-full text-xs font-semibold bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 mb-3">집중 (25분)</span>
+            <div id="timer-display" class="text-5xl sm:text-6xl font-bold tracking-tight tabular-nums text-slate-900 dark:text-white">25:00</div>
+            <div class="mt-4 w-full h-2 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+              <div id="timer-progress-bar" class="h-full bg-indigo-600 rounded-full transition-all duration-300" style="width: 100%"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="space-y-4 mt-4">
+          <div class="flex items-center justify-center gap-2.5">
+            <button id="btn-timer-start" type="button"
+              class="flex-1 py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold flex items-center justify-center gap-1.5 transition-colors">
+              <i data-lucide="play" class="w-4 h-4"></i>
+              <span id="label-timer-start">시작</span>
+            </button>
+            <button id="btn-timer-reset" type="button"
+              class="py-2.5 px-4 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-sm font-semibold flex items-center justify-center gap-1.5 transition-colors">
+              <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+              <span>초기화</span>
+            </button>
+          </div>
+
+          <div class="flex items-center justify-between px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/60 dark:border-slate-700/60">
+            <span class="text-xs font-medium text-slate-600 dark:text-slate-300">오늘 누적 공부 시간</span>
+            <span id="timer-today-total" class="text-sm font-bold text-indigo-600 dark:text-indigo-400 tabular-nums">0분</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: Analytics & Backup -->
+    <section id="view-analytics" class="hidden space-y-5">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div class="lg:col-span-7 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm p-5">
+          <h2 id="analytics-bar-title" class="text-base font-bold mb-1">선택 목표 과목별 진도율</h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mb-4">현재 선택한 목표에 속한 시험 과목들의 진도율(%)을 비교합니다.</p>
+          <div class="relative h-72">
+            <canvas id="chart-subjects-bar"></canvas>
+          </div>
+        </div>
+
+        <div class="lg:col-span-5 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm p-5">
+          <h2 class="text-base font-bold mb-1">전체 목표 단원 완료 비율</h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mb-4">등록된 모든 목표의 세부 단원 완료/미완료 비율입니다.</p>
+          <div class="relative h-72">
+            <canvas id="chart-overall-doughnut"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Data Management Card -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm p-5">
+        <h2 class="text-base font-bold mb-1">데이터 백업 및 관리</h2>
+        <p class="text-xs text-slate-500 dark:text-slate-400 mb-4">목표·과목·단원 진도는 브라우저에 자동 저장되며, 공부 그룹은 Firebase Realtime Database에 실시간 동기화됩니다.</p>
+        <div class="flex flex-wrap items-center gap-2.5">
+          <button id="btn-export-json" type="button"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs font-semibold hover:opacity-90 transition-opacity">
+            <i data-lucide="download" class="w-4 h-4"></i>
+            <span>JSON 백업 다운로드</span>
+          </button>
+          <label class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-semibold hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors cursor-pointer">
+            <i data-lucide="upload" class="w-4 h-4"></i>
+            <span>JSON 파일 불러오기</span>
+            <input id="input-import-json" type="file" accept=".json,application/json" class="hidden" />
+          </label>
+          <button id="btn-reset-sample" type="button"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-rose-200 dark:border-rose-900/60 text-rose-600 dark:text-rose-400 text-xs font-semibold hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors">
+            <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+            <span>샘플 데이터로 초기화</span>
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal 1: Add / Edit Goal -->
+  <div id="modal-goal" class="app-modal fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/50 backdrop-blur-sm">
+    <div class="modal-dialog bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xl w-full max-w-md">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-slate-200 dark:border-slate-800">
+        <h3 id="modal-goal-title" class="text-base font-bold">새 목표 추가</h3>
+        <button type="button" data-close-modal="modal-goal" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form id="form-goal" class="p-5 space-y-4">
+        <input type="hidden" id="goal-edit-id" value="" />
+        <div>
+          <label for="goal-name" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">목표명 *</label>
+          <input id="goal-name" type="text" required placeholder="예: 9급 국가직 공무원 시험, 정보처리기사 합격"
+            class="w-full px-3.5 py-2 rounded-xl text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="goal-category" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">카테고리</label>
+            <select id="goal-category"
+              class="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="공무원/고시">공무원/고시</option>
+              <option value="자격증">자격증</option>
+              <option value="어학">어학</option>
+              <option value="개발">개발</option>
+              <option value="학교/수능">학교/수능</option>
+              <option value="기타">기타</option>
+            </select>
+          </div>
+          <div>
+            <label for="goal-target-date" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">목표일 (D-Day)</label>
+            <input id="goal-target-date" type="date"
+              class="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+        </div>
+        <div>
+          <span class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">테마 색상</span>
+          <div id="color-picker" class="flex items-center gap-2.5">
+            <button type="button" data-color="indigo" class="color-swatch w-7 h-7 rounded-full bg-indigo-500"></button>
+            <button type="button" data-color="emerald" class="color-swatch w-7 h-7 rounded-full bg-emerald-500"></button>
+            <button type="button" data-color="amber" class="color-swatch w-7 h-7 rounded-full bg-amber-500"></button>
+            <button type="button" data-color="rose" class="color-swatch w-7 h-7 rounded-full bg-rose-500"></button>
+            <button type="button" data-color="violet" class="color-swatch w-7 h-7 rounded-full bg-violet-500"></button>
+            <button type="button" data-color="sky" class="color-swatch w-7 h-7 rounded-full bg-sky-500"></button>
+          </div>
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" data-close-modal="modal-goal" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">취소</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm">저장하기</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal 2: Add / Edit Subject -->
+  <div id="modal-subject" class="app-modal fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/50 backdrop-blur-sm">
+    <div class="modal-dialog bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xl w-full max-w-md">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-slate-200 dark:border-slate-800">
+        <h3 id="modal-subject-title" class="text-base font-bold">시험 과목 추가</h3>
+        <button type="button" data-close-modal="modal-subject" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form id="form-subject" class="p-5 space-y-4">
+        <input type="hidden" id="subject-edit-id" value="" />
+        <div>
+          <label for="subject-name" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">과목명 *</label>
+          <input id="subject-name" type="text" required placeholder="예: 국어, 행정법총론, 한국사"
+            class="w-full px-3.5 py-2 rounded-xl text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div id="subject-initial-chapters-wrap">
+          <label for="subject-manual-chapters" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">세부 단원 (선택 · 줄바꿈으로 구분)</label>
+          <textarea id="subject-manual-chapters" rows="4" placeholder="예:&#10;현대문법&#10;어문규정&#10;비문학 독해&#10;문학 핵심 정리"
+            class="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+          <p class="text-[11px] text-slate-400 mt-1">비워두면 과목만 먼저 생성되며, 카드 안에서 언제든 단원을 추가할 수 있습니다.</p>
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" data-close-modal="modal-subject" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">취소</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm">저장하기</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal 3: Create Study Group -->
+  <div id="modal-group" class="app-modal fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/50 backdrop-blur-sm">
+    <div class="modal-dialog bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xl w-full max-w-md">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-slate-200 dark:border-slate-800">
+        <h3 class="text-base font-bold">새 공부 그룹 만들기</h3>
+        <button type="button" data-close-modal="modal-group" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form id="form-group" class="p-5 space-y-4">
+        <div>
+          <label for="group-name-input" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">그룹명 *</label>
+          <input id="group-name-input" type="text" required placeholder="예: 9급 행정직 아침 7시 기상 스터디"
+            class="w-full px-3.5 py-2 rounded-xl text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div>
+          <label for="group-desc-input" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">그룹 소개 / 규칙</label>
+          <textarea id="group-desc-input" rows="3" placeholder="예: 하루 순공 4시간 이상 목표! 공부 시작할 때 꼭 상태 켜기"
+            class="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" data-close-modal="modal-group" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">취소</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm">그룹 생성</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal 4: Join Group by Invite Code -->
+  <div id="modal-join-group" class="app-modal fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/50 backdrop-blur-sm">
+    <div class="modal-dialog bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xl w-full max-w-sm">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-slate-200 dark:border-slate-800">
+        <h3 class="text-base font-bold">초대코드로 그룹 참여</h3>
+        <button type="button" data-close-modal="modal-join-group" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form id="form-join-group" class="p-5 space-y-4">
+        <div>
+          <label for="join-code-input" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">초대코드 *</label>
+          <input id="join-code-input" type="text" required placeholder="예: GONG-2026"
+            class="w-full px-3.5 py-2 rounded-xl text-sm uppercase bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <p class="text-[11px] text-slate-400 mt-1.5">그룹장이 공유한 초대코드를 입력하면 Firebase에서 해당 그룹을 불러와 참여합니다.</p>
+        </div>
+        <div class="flex items-center justify-end gap-2">
+          <button type="button" data-close-modal="modal-join-group" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">취소</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm">참여하기</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal 5: Firebase DB Settings -->
+  <div id="modal-fb-settings" class="app-modal fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/50 backdrop-blur-sm">
+    <div class="modal-dialog bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xl w-full max-w-md">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-slate-200 dark:border-slate-800">
+        <h3 class="text-base font-bold">Firebase Realtime Database 설정</h3>
+        <button type="button" data-close-modal="modal-fb-settings" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form id="form-fb-settings" class="p-5 space-y-4">
+        <div>
+          <label for="fb-url-input" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Database URL</label>
+          <input id="fb-url-input" type="url" required placeholder="https://study-8e05f-default-rtdb.firebaseio.com"
+            class="w-full px-3.5 py-2 rounded-xl text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <p class="text-[11px] text-slate-400 mt-1.5">Firebase 콘솔 Realtime Database 상단에 표시된 URL을 입력하세요. (미국/싱가포르 리전 자동 감지 지원)</p>
+        </div>
+        <div class="flex flex-wrap gap-1.5">
+          <button type="button" data-fb-preset="https://study-8e05f-default-rtdb.firebaseio.com"
+            class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700">미국(기본) URL</button>
+          <button type="button" data-fb-preset="https://study-8e05f-default-rtdb.asia-southeast1.firebasedatabase.app"
+            class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700">아시아(싱가포르) URL</button>
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" data-close-modal="modal-fb-settings" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">취소</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm">저장 및 연결</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal 6: Confirm Action -->
+  <div id="modal-confirm" class="app-modal fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/50 backdrop-blur-sm">
+    <div class="modal-dialog bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xl w-full max-w-sm p-5 space-y-4">
+      <div class="flex items-start gap-3">
+        <div class="w-10 h-10 rounded-xl bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
+          <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h3 id="confirm-title" class="text-sm font-bold">정말 삭제할까요?</h3>
+          <p id="confirm-desc" class="text-xs text-slate-500 dark:text-slate-400 mt-1">삭제된 항목은 되돌릴 수 없습니다.</p>
+        </div>
+      </div>
+      <div class="flex items-center justify-end gap-2">
+        <button type="button" data-close-modal="modal-confirm" class="px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">취소</button>
+        <button id="btn-confirm-ok" type="button" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold">확인</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY = 'study_progress_tracker_v3';
+      const DEFAULT_FB_CANDIDATES = [
+        'https://study-8e05f-default-rtdb.asia-southeast1.firebasedatabase.app',
+        'https://study-8e05f-default-rtdb.firebaseio.com',
+      ];
+
+      const COLOR_MAP = {
+        indigo:  { bg: 'bg-indigo-500',  soft: 'bg-indigo-50 dark:bg-indigo-950/50',  text: 'text-indigo-600 dark:text-indigo-400',  border: 'border-indigo-500', hex: '#6366f1' },
+        emerald: { bg: 'bg-emerald-500', soft: 'bg-emerald-50 dark:bg-emerald-950/50', text: 'text-emerald-600 dark:text-emerald-400', border: 'border-emerald-500', hex: '#10b981' },
+        amber:   { bg: 'bg-amber-500',   soft: 'bg-amber-50 dark:bg-amber-950/50',    text: 'text-amber-600 dark:text-amber-400',    border: 'border-amber-500', hex: '#f59e0b' },
+        rose:    { bg: 'bg-rose-500',    soft: 'bg-rose-50 dark:bg-rose-950/50',      text: 'text-rose-600 dark:text-rose-400',      border: 'border-rose-500', hex: '#f43f5e' },
+        violet:  { bg: 'bg-violet-500',  soft: 'bg-violet-50 dark:bg-violet-950/50',  text: 'text-violet-600 dark:text-violet-400',  border: 'border-violet-500', hex: '#8b5cf6' },
+        sky:     { bg: 'bg-sky-500',     soft: 'bg-sky-50 dark:bg-sky-950/50',        text: 'text-sky-600 dark:text-sky-400',        border: 'border-sky-500', hex: '#0ea5e9' },
+      };
+
+      function getTodayKey() {
+        return new Date().toISOString().split('T')[0];
+      }
+
+      function getFutureDate(days) {
+        const d = new Date();
+        d.setDate(d.getDate() + days);
+        return d.toISOString().split('T')[0];
+      }
+
+      function uid(prefix) {
+        return prefix + '-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
+      }
+
+      function createSampleState() {
+        const myId = uid('user');
+        return {
+          darkMode: false,
+          firebaseUrl: '',
+          myMemberId: myId,
+          myNickname: '나',
+          studyDateKey: getTodayKey(),
+          myAccumulatedSeconds: 0,
+          myStartedAt: null,
+          isStudyingLive: false,
+          myCurrentSubject: '행정법총론',
+          activeGoalId: 'goal-1',
+          activeGroupCode: 'GONG-2026',
+          joinedGroupCodes: ['GONG-2026'],
+          goals: [
+            {
+              id: 'goal-1',
+              name: '9급 국가직 공무원 시험',
+              category: '공무원/고시',
+              color: 'indigo',
+              targetDate: getFutureDate(90),
+              subjects: [
+                {
+                  id: 'sub-101',
+                  name: '국어',
+                  expanded: true,
+                  chapters: [
+                    { id: 'ch-1', title: '현대문법 핵심 정리', done: true },
+                    { id: 'ch-2', title: '한글 맞춤법 · 표준어 규정', done: true },
+                    { id: 'ch-3', title: '비문학 독해 유형 분석', done: false },
+                    { id: 'ch-4', title: '현대문학 · 고전문학 기출', done: false },
+                  ],
+                },
+                {
+                  id: 'sub-102',
+                  name: '영어',
+                  expanded: true,
+                  chapters: [
+                    { id: 'ch-5', title: '공무원 필수 어휘 1800', done: true },
+                    { id: 'ch-6', title: '핵심 영문법 포인트 100', done: true },
+                    { id: 'ch-7', title: '빈칸·순서 독해 실전 풀이', done: true },
+                    { id: 'ch-8', title: '최근 5개년 기출 모의고사', done: false },
+                  ],
+                },
+                {
+                  id: 'sub-103',
+                  name: '한국사',
+                  expanded: false,
+                  chapters: [
+                    { id: 'ch-9', title: '선사시대 ~ 삼국시대', done: true },
+                    { id: 'ch-10', title: '남북국시대 ~ 고려', done: true },
+                    { id: 'ch-11', title: '조선 전기 · 후기', done: true },
+                    { id: 'ch-12', title: '근현대사 핵심 연표', done: true },
+                  ],
+                },
+                {
+                  id: 'sub-104',
+                  name: '행정법총론',
+                  expanded: false,
+                  chapters: [
+                    { id: 'ch-13', title: '행정법 통론 및 법원', done: true },
+                    { id: 'ch-14', title: '행정행위의 효력과 하자', done: false },
+                    { id: 'ch-15', title: '행정절차법 · 정보공개법', done: false },
+                    { id: 'ch-16', title: '행정심판 · 행정소송', done: false },
+                  ],
+                },
+              ],
+            },
+            {
+              id: 'goal-2',
+              name: '토익 RC/LC 900+ 달성',
+              category: '어학',
+              color: 'emerald',
+              targetDate: getFutureDate(25),
+              subjects: [
+                {
+                  id: 'sub-201',
+                  name: 'LC (듣기)',
+                  expanded: true,
+                  chapters: [
+                    { id: 'ch-21', title: 'Part 1·2 빈출 우회 답변', done: true },
+                    { id: 'ch-22', title: 'Part 3·4 패러프레이징 훈련', done: true },
+                    { id: 'ch-23', title: '실전 LC 5회분 쉐도잉', done: false },
+                  ],
+                },
+                {
+                  id: 'sub-202',
+                  name: 'RC (독해/문법)',
+                  expanded: true,
+                  chapters: [
+                    { id: 'ch-24', title: 'Part 5 품사·시제 핵심 문법', done: true },
+                    { id: 'ch-25', title: 'Part 6 문맥 연결 문제', done: false },
+                    { id: 'ch-26', title: 'Part 7 이중·삼중 지문 시간 단축', done: false },
+                  ],
+                },
+              ],
+            },
+          ],
+          todayTasks: [
+            { id: 't-1', title: '행정법총론 행정행위 기출 30문제 풀기', subjectLabel: '9급 국가직 공무원 시험 · 행정법총론', done: true },
+            { id: 't-2', title: '국어 비문학 독해 3지문 정독 및 오답 정리', subjectLabel: '9급 국가직 공무원 시험 · 국어', done: false },
+            { id: 't-3', title: '토익 영단어 Day 15 암기 테스트', subjectLabel: '토익 RC/LC 900+ 달성 · RC (독해/문법)', done: false },
+          ],
+          groupsCache: {
+            'GONG-2026': {
+              code: 'GONG-2026',
+              name: '9급 공무원 합격 스터디',
+              description: '매일 순공 시간을 공유하며 함께 완주하는 스터디입니다.',
+              members: {},
+            },
+          },
+        };
+      }
+
+      let state = loadState();
+      let activeTab = 'goals';
+      let filterStatus = 'all';
+      let searchQuery = '';
+      let selectedColor = 'indigo';
+      let confirmCallback = null;
+
+      // Firebase runtime status
+      let fbConnected = false;
+      let fbErrorMsg = '';
+      let fbPollInterval = null;
+      let lastGroupOrderKey = '';
+
+      // Charts
+      let barChartInstance = null;
+      let doughnutChartInstance = null;
+
+      // Pomodoro Timer State
+      let timerTotalSeconds = 25 * 60;
+      let timerRemainingSeconds = 25 * 60;
+      let timerInterval = null;
+      let timerRunning = false;
+      let timerModeLabel = '집중 (25분)';
+      let soundEnabled = true;
+
+      // Live Ticker
+      let liveTickerInterval = null;
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && Array.isArray(parsed.goals)) {
+              if (!parsed.myMemberId) parsed.myMemberId = uid('user');
+              if (!parsed.myNickname) parsed.myNickname = '나';
+              if (!Array.isArray(parsed.todayTasks)) parsed.todayTasks = [];
+              if (!Array.isArray(parsed.joinedGroupCodes)) parsed.joinedGroupCodes = ['GONG-2026'];
+              if (!parsed.groupsCache || typeof parsed.groupsCache !== 'object') parsed.groupsCache = {};
+              if (parsed.studyDateKey !== getTodayKey()) {
+                parsed.studyDateKey = getTodayKey();
+                parsed.myAccumulatedSeconds = 0;
+                parsed.myStartedAt = null;
+                parsed.isStudyingLive = false;
+              }
+              return parsed;
+            }
+          }
+        } catch (e) {
+          // Ignore storage errors
+        }
+        return createSampleState();
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {
+          // Ignore storage errors
+        }
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function getMyCurrentSeconds() {
+        const base = Number(state.myAccumulatedSeconds) || 0;
+        if (state.isStudyingLive && state.myStartedAt) {
+          return base + Math.max(0, Math.floor((Date.now() - state.myStartedAt) / 1000));
+        }
+        return base;
+      }
+
+      function getMemberCurrentSeconds(m) {
+        if (!m) return 0;
+        if (m.id === state.myMemberId) return getMyCurrentSeconds();
+        const base = Number(m.accumulatedSeconds) || 0;
+        if (m.studying && m.startedAt) {
+          return base + Math.max(0, Math.floor((Date.now() - m.startedAt) / 1000));
+        }
+        return base;
+      }
+
+      function formatHMS(totalSecs) {
+        const s = Math.max(0, Math.floor(totalSecs));
+        const h = Math.floor(s / 3600);
+        const m = Math.floor((s % 3600) / 60);
+        const sec = s % 60;
+        return String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0') + ':' + String(sec).padStart(2, '0');
+      }
+
+      function formatKoreanDuration(totalSecs) {
+        const mins = Math.floor(Math.max(0, totalSecs) / 60);
+        const h = Math.floor(mins / 60);
+        const m = mins % 60;
+        if (h === 0) return m + '분';
+        return h + '시간 ' + m + '분';
+      }
+
+      function showToast(message, type) {
+        const container = document.getElementById('toast-container');
+        const el = document.createElement('div');
+        const bgClass = type === 'error'
+          ? 'bg-rose-600 text-white'
+          : type === 'success'
+            ? 'bg-emerald-600 text-white'
+            : 'bg-slate-900 dark:bg-white text-white dark:text-slate-900';
+        el.className = 'toast-enter pointer-events-auto px-4 py-2.5 rounded-xl text-xs font-semibold shadow-lg ' + bgClass;
+        el.textContent = message;
+        container.appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = '0';
+          el.style.transition = 'opacity 0.25s ease';
+          setTimeout(() => el.remove(), 260);
+        }, 2400);
+      }
+
+      function triggerConfetti() {
+        if (typeof confetti === 'function') {
+          confetti({ particleCount: 70, spread: 60, origin: { y: 0.7 } });
+        }
+      }
+
+      function playChime() {
+        if (!soundEnabled) return;
+        try {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+          const ctx = new AudioCtx();
+          const now = ctx.currentTime;
+          [523.25, 659.25, 783.99].forEach((freq, idx) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, now + idx * 0.14);
+            gain.gain.setValueAtTime(0.14, now + idx * 0.14);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.14 + 0.45);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now + idx * 0.14);
+            osc.stop(now + idx * 0.14 + 0.46);
+          });
+        } catch (e) {
+          // Audio playback unavailable
+        }
+      }
+
+      // --- Shared Modal Helpers (backdrop click + ESC key) ---
+      function openModal(id) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.classList.remove('hidden');
+        el.classList.add('flex');
+      }
+
+      function closeModal(id) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.classList.add('hidden');
+        el.classList.remove('flex');
+        if (id === 'modal-confirm') confirmCallback = null;
+      }
+
+      document.querySelectorAll('.app-modal').forEach((modal) => {
+        modal.addEventListener('click', (e) => {
+          if (e.target === modal) closeModal(modal.id);
+        });
+      });
+
+      document.addEventListener('click', (e) => {
+        const closeBtn = e.target.closest('[data-close-modal]');
+        if (closeBtn) closeModal(closeBtn.dataset.closeModal);
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          document.querySelectorAll('.app-modal.flex').forEach((m) => closeModal(m.id));
+        }
+      });
+
+      // --- Firebase Realtime Database REST Sync ---
+      function normalizeFbUrl(url) {
+        return String(url || '').trim().replace(/\/+$/, '');
+      }
+
+      function updateFbStatusUI() {
+        const dot = document.getElementById('fb-status-dot');
+        const txt = document.getElementById('fb-status-text');
+        const sub = document.getElementById('fb-status-sub');
+        if (fbConnected) {
+          dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse shrink-0';
+          txt.textContent = 'Firebase 실시간 연동됨 (5초 자동 동기화)';
+          sub.textContent = state.firebaseUrl || 'study-8e05f';
+        } else if (fbErrorMsg) {
+          dot.className = 'w-2.5 h-2.5 rounded-full bg-rose-500 shrink-0';
+          txt.textContent = 'Firebase 연결 실패 (로컬 모드로 동작 중)';
+          sub.textContent = fbErrorMsg;
+        } else {
+          dot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400 shrink-0';
+          txt.textContent = 'Firebase 연결 확인 중...';
+          sub.textContent = state.firebaseUrl || 'study-8e05f Realtime Database';
+        }
+      }
+
+      async function detectFirebaseEndpoint() {
+        const candidates = state.firebaseUrl
+          ? [normalizeFbUrl(state.firebaseUrl), ...DEFAULT_FB_CANDIDATES.filter((u) => u !== normalizeFbUrl(state.firebaseUrl))]
+          : [...DEFAULT_FB_CANDIDATES];
+
+        for (const baseUrl of candidates) {
+          try {
+            const res = await fetch(`${baseUrl}/study_ping.json`, { method: 'GET' });
+            if (res.ok) {
+              state.firebaseUrl = baseUrl;
+              fbConnected = true;
+              fbErrorMsg = '';
+              saveState();
+              updateFbStatusUI();
+              return true;
+            }
+            if (res.status === 401 || res.status === 403) {
+              state.firebaseUrl = baseUrl;
+              fbConnected = false;
+              fbErrorMsg = '권한 거부(401/403): Firebase RTDB 규칙에서 읽기/쓰기 권한을 확인해 주세요.';
+              updateFbStatusUI();
+              return false;
+            }
+          } catch (err) {
+            // Try next region candidate
+          }
+        }
+        fbConnected = false;
+        fbErrorMsg = 'DB URL에 연결할 수 없습니다. 우측 [DB 설정]에서 실제 Database URL을 확인해 주세요.';
+        updateFbStatusUI();
+        return false;
+      }
+
+      function buildMyMemberPayload() {
+        return {
+          id: state.myMemberId,
+          name: state.myNickname || '나',
+          studying: Boolean(state.isStudyingLive),
+          currentSubject: state.myCurrentSubject || '집중 학습',
+          accumulatedSeconds: Number(state.myAccumulatedSeconds) || 0,
+          startedAt: state.isStudyingLive ? state.myStartedAt : null,
+          dateKey: getTodayKey(),
+          updatedAt: Date.now(),
+        };
+      }
+
+      async function pushMyStatusToAllGroups() {
+        const payload = buildMyMemberPayload();
+        // Always update local cache immediately
+        state.joinedGroupCodes.forEach((code) => {
+          if (!state.groupsCache[code]) {
+            state.groupsCache[code] = { code, name: code, description: '', members: {} };
+          }
+          if (!state.groupsCache[code].members) state.groupsCache[code].members = {};
+          const prevCheers = (state.groupsCache[code].members[state.myMemberId] && state.groupsCache[code].members[state.myMemberId].cheers) || 0;
+          state.groupsCache[code].members[state.myMemberId] = { ...payload, cheers: prevCheers };
+        });
+        saveState();
+
+        if (!state.firebaseUrl) return;
+        for (const code of state.joinedGroupCodes) {
+          try {
+            const res = await fetch(`${state.firebaseUrl}/study_groups/${encodeURIComponent(code)}/members/${encodeURIComponent(state.myMemberId)}.json`, {
+              method: 'PATCH',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(payload),
+            });
+            if (res.ok) {
+              fbConnected = true;
+              fbErrorMsg = '';
+            }
+          } catch (err) {
+            fbConnected = false;
+            fbErrorMsg = '네트워크 오류로 동기화에 실패했습니다.';
+          }
+        }
+        updateFbStatusUI();
+      }
+
+      async function ensureDefaultGroupInFirebase(code) {
+        if (!state.firebaseUrl || !code) return;
+        const cached = state.groupsCache[code];
+        if (!cached) return;
+        try {
+          const checkRes = await fetch(`${state.firebaseUrl}/study_groups/${encodeURIComponent(code)}.json`);
+          if (!checkRes.ok) return;
+          const existing = await checkRes.json();
+          if (!existing) {
+            const initialGroup = {
+              code,
+              name: cached.name || '9급 공무원 합격 스터디',
+              description: cached.description || '매일 순공 시간을 공유하며 함께 완주하는 스터디입니다.',
+              createdAt: Date.now(),
+              members: {
+                [state.myMemberId]: { ...buildMyMemberPayload(), cheers: 0 },
+              },
+            };
+            await fetch(`${state.firebaseUrl}/study_groups/${encodeURIComponent(code)}.json`, {
+              method: 'PUT',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(initialGroup),
+            });
+          } else {
+            await pushMyStatusToAllGroups();
+          }
+        } catch (err) {
+          // Handled by poll status
+        }
+      }
+
+      async function syncActiveGroupFromFirebase(silent) {
+        const code = state.activeGroupCode;
+        if (!code || !state.firebaseUrl) return;
+        try {
+          const res = await fetch(`${state.firebaseUrl}/study_groups/${encodeURIComponent(code)}.json`);
+          if (!res.ok) {
+            if (res.status === 401 || res.status === 403) {
+              fbConnected = false;
+              fbErrorMsg = '권한 거부(401/403): Firebase RTDB 보안 규칙을 확인해 주세요.';
+              updateFbStatusUI();
+            }
+            return;
+          }
+          const data = await res.json();
+          fbConnected = true;
+          fbErrorMsg = '';
+          updateFbStatusUI();
+
+          if (data) {
+            const membersObj = data.members && typeof data.members === 'object' ? data.members : {};
+            // Reset stale members from previous days cleanly in view
+            const todayKey = getTodayKey();
+            Object.keys(membersObj).forEach((k) => {
+              const m = membersObj[k];
+              if (m && m.dateKey && m.dateKey !== todayKey) {
+                m.accumulatedSeconds = 0;
+                m.startedAt = null;
+                m.studying = false;
+              }
+            });
+            state.groupsCache[code] = {
+              code,
+              name: data.name || code,
+              description: data.description || '',
+              members: membersObj,
+            };
+            // Ensure I exist in this group on Firebase
+            if (!membersObj[state.myMemberId]) {
+              await pushMyStatusToAllGroups();
+            }
+            saveState();
+            const nowStr = new Date().toTimeString().slice(0, 8);
+            const syncEl = document.getElementById('group-last-sync');
+            if (syncEl) syncEl.textContent = '최근 동기화 ' + nowStr;
+            renderLiveHeaderPill();
+            if (activeTab === 'groups') renderGroups();
+            if (!silent) showToast('그룹 현황을 최신 상태로 동기화했습니다.', 'success');
+          }
+        } catch (err) {
+          fbConnected = false;
+          fbErrorMsg = '동기화 중 네트워크 오류가 발생했습니다.';
+          updateFbStatusUI();
+        }
+      }
+
+      // --- Helpers for Goals & Groups ---
+      function getActiveGoal() {
+        if (!state.goals.length) return null;
+        const found = state.goals.find((g) => g.id === state.activeGoalId);
+        if (found) return found;
+        state.activeGoalId = state.goals[0].id;
+        return state.goals[0];
+      }
+
+      function getActiveGroup() {
+        if (!state.joinedGroupCodes.length) return null;
+        if (!state.activeGroupCode || !state.joinedGroupCodes.includes(state.activeGroupCode)) {
+          state.activeGroupCode = state.joinedGroupCodes[0];
+        }
+        const code = state.activeGroupCode;
+        if (!state.groupsCache[code]) {
+          state.groupsCache[code] = { code, name: code, description: '', members: {} };
+        }
+        return state.groupsCache[code];
+      }
+
+      function getGroupMembersArray(grp) {
+        if (!grp || !grp.members) return [];
+        return Object.keys(grp.members).map((k) => ({ ...grp.members[k], id: grp.members[k].id || k }));
+      }
+
+      function getSubjectStats(sub) {
+        const total = sub.chapters.length;
+        const done = sub.chapters.filter((c) => c.done).length;
+        const pct = total === 0 ? 0 : Math.round((done / total) * 100);
+        return { total, done, pct };
+      }
+
+      function getGoalStats(goal) {
+        let total = 0;
+        let done = 0;
+        let completedSubjects = 0;
+        goal.subjects.forEach((s) => {
+          const st = getSubjectStats(s);
+          total += st.total;
+          done += st.done;
+          if (st.total > 0 && st.done === st.total) completedSubjects++;
+        });
+        const pct = total === 0 ? 0 : Math.round((done / total) * 100);
+        return { total, done, pct, completedSubjects, totalSubjects: goal.subjects.length };
+      }
+
+      function calcDday(dateStr) {
+        if (!dateStr) return null;
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        const target = new Date(dateStr + 'T00:00:00');
+        if (isNaN(target.getTime())) return null;
+        const diff = Math.round((target - today) / (1000 * 60 * 60 * 24));
+        if (diff === 0) return { label: 'D-Day', diff: 0 };
+        if (diff > 0) return { label: 'D-' + diff, diff };
+        return { label: 'D+' + Math.abs(diff), diff };
+      }
+
+      function applyTheme() {
+        document.documentElement.classList.toggle('dark', Boolean(state.darkMode));
+      }
+
+      function renderLiveHeaderPill() {
+        const btn = document.getElementById('btn-header-live-toggle');
+        const dot = document.getElementById('header-live-dot');
+        const text = document.getElementById('header-live-text');
+        const mySecs = getMyCurrentSeconds();
+        if (state.isStudyingLive) {
+          btn.className = 'inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold border border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 transition-all';
+          dot.className = 'w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0';
+          text.textContent = formatHMS(mySecs);
+        } else {
+          btn.className = 'inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition-all';
+          dot.className = 'w-2 h-2 rounded-full bg-slate-400 shrink-0';
+          text.textContent = '공부 시작';
+        }
+
+        const activeGrp = getActiveGroup();
+        const members = getGroupMembersArray(activeGrp);
+        const studyingCount = members.filter((m) => m.studying).length;
+        document.getElementById('tab-group-live-count').textContent = studyingCount;
+      }
+
+      function renderKPIs() {
+        const goal = getActiveGoal();
+        if (goal) {
+          const gs = getGoalStats(goal);
+          document.getElementById('kpi-goal-label').textContent = goal.name + ' 진도율';
+          document.getElementById('kpi-overall-pct').textContent = gs.pct + '%';
+          document.getElementById('kpi-overall-units').textContent = gs.done + '/' + gs.total + ' 완료';
+          document.getElementById('kpi-overall-bar').style.width = gs.pct + '%';
+
+          document.getElementById('kpi-subjects-done').textContent = gs.completedSubjects;
+          document.getElementById('kpi-subjects-total').textContent = '/ ' + gs.totalSubjects + '과목 완강';
+          document.getElementById('kpi-subjects-sub').textContent = '진행 중인 과목 ' + (gs.totalSubjects - gs.completedSubjects) + '개';
+
+          const dday = calcDday(goal.targetDate);
+          if (dday) {
+            document.getElementById('kpi-dday-badge').textContent = dday.label;
+            document.getElementById('kpi-dday-title').textContent = goal.name + ' (' + goal.targetDate + ')';
+          } else {
+            document.getElementById('kpi-dday-badge').textContent = '-';
+            document.getElementById('kpi-dday-title').textContent = '목표일 미설정';
+          }
+        } else {
+          document.getElementById('kpi-goal-label').textContent = '선택 목표 진도율';
+          document.getElementById('kpi-overall-pct').textContent = '0%';
+          document.getElementById('kpi-overall-units').textContent = '0/0 완료';
+          document.getElementById('kpi-overall-bar').style.width = '0%';
+          document.getElementById('kpi-subjects-done').textContent = '0';
+          document.getElementById('kpi-subjects-total').textContent = '/ 0과목 완강';
+          document.getElementById('kpi-subjects-sub').textContent = '목표를 먼저 추가하세요';
+          document.getElementById('kpi-dday-badge').textContent = '-';
+          document.getElementById('kpi-dday-title').textContent = '등록된 목표 없음';
+        }
+
+        const doneTasks = state.todayTasks.filter((t) => t.done).length;
+        document.getElementById('kpi-today-done').textContent = doneTasks;
+        document.getElementById('kpi-today-total').textContent = '/ ' + state.todayTasks.length + ' 할 일';
+        const timeStr = formatKoreanDuration(getMyCurrentSeconds());
+        document.getElementById('kpi-focus-mins').textContent = '오늘 공부 시간 ' + timeStr;
+        document.getElementById('timer-today-total').textContent = timeStr;
+      }
+
+      function renderGoalsAndSubjects() {
+        const strip = document.getElementById('goals-strip');
+        const panel = document.getElementById('active-goal-panel');
+        const emptyGoals = document.getElementById('goals-empty');
+        document.getElementById('goals-count-label').textContent = state.goals.length + '개 목표';
+
+        if (!state.goals.length) {
+          strip.innerHTML = '';
+          panel.classList.add('hidden');
+          emptyGoals.classList.remove('hidden');
+          lucide.createIcons();
+          return;
+        }
+        panel.classList.remove('hidden');
+        emptyGoals.classList.add('hidden');
+
+        const activeGoal = getActiveGoal();
+
+        strip.innerHTML = state.goals.map((g) => {
+          const gs = getGoalStats(g);
+          const c = COLOR_MAP[g.color] || COLOR_MAP.indigo;
+          const dday = calcDday(g.targetDate);
+          const isSelected = g.id === activeGoal.id;
+          return `
+            <button type="button" data-action="select-goal" data-goal-id="${g.id}"
+              class="text-left p-4 rounded-2xl border-2 transition-all bg-white dark:bg-slate-900 shadow-sm ${isSelected ? c.border + ' ring-2 ring-indigo-500/15' : 'border-slate-200/80 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'}">
+              <div class="flex items-center justify-between gap-2 mb-1.5">
+                <span class="px-2 py-0.5 rounded-md text-[11px] font-semibold ${c.soft} ${c.text}">${escapeHtml(g.category)}</span>
+                ${dday ? `<span class="text-[11px] font-bold ${dday.diff <= 14 && dday.diff >= 0 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-500 dark:text-slate-400'}">${dday.label}</span>` : ''}
+              </div>
+              <p class="text-sm font-bold text-slate-900 dark:text-white truncate">${escapeHtml(g.name)}</p>
+              <div class="mt-2.5 flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
+                <span>${gs.totalSubjects}과목 · ${gs.done}/${gs.total}단원</span>
+                <span class="font-bold ${c.text}">${gs.pct}%</span>
+              </div>
+              <div class="mt-1.5 w-full h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                <div class="h-full ${c.bg} rounded-full progress-bar-fill" style="width: ${gs.pct}%"></div>
+              </div>
+            </button>
+          `;
+        }).join('');
+
+        const ac = COLOR_MAP[activeGoal.color] || COLOR_MAP.indigo;
+        const ags = getGoalStats(activeGoal);
+        const adday = calcDday(activeGoal.targetDate);
+        const catEl = document.getElementById('active-goal-cat');
+        catEl.textContent = activeGoal.category;
+        catEl.className = 'px-2.5 py-0.5 rounded-md text-xs font-semibold ' + ac.soft + ' ' + ac.text;
+        document.getElementById('active-goal-dday').textContent = adday ? adday.label + ' (' + activeGoal.targetDate + ')' : '목표일 미설정';
+        document.getElementById('active-goal-title').textContent = activeGoal.name;
+        document.getElementById('active-goal-summary').textContent =
+          `시험 과목 ${ags.totalSubjects}개 · 전체 단원 ${ags.done}/${ags.total} 완료 (${ags.pct}%)`;
+
+        const grid = document.getElementById('subjects-grid');
+        const emptySub = document.getElementById('subjects-empty');
+        const q = searchQuery.trim().toLowerCase();
+
+        const filtered = activeGoal.subjects.filter((sub) => {
+          const st = getSubjectStats(sub);
+          const isDone = st.total > 0 && st.done === st.total;
+          if (filterStatus === 'completed' && !isDone) return false;
+          if (filterStatus === 'in-progress' && isDone) return false;
+          if (q) {
+            const matchName = sub.name.toLowerCase().includes(q);
+            const matchCh = sub.chapters.some((ch) => ch.title.toLowerCase().includes(q));
+            if (!matchName && !matchCh) return false;
+          }
+          return true;
+        });
+
+        if (!filtered.length) {
+          grid.innerHTML = '';
+          emptySub.classList.remove('hidden');
+          lucide.createIcons();
+          return;
+        }
+        emptySub.classList.add('hidden');
+
+        grid.innerHTML = filtered.map((sub) => {
+          const st = getSubjectStats(sub);
+          const isComplete = st.total > 0 && st.done === st.total;
+
+          const chaptersHtml = sub.chapters.map((ch) => `
+            <li class="group flex items-center justify-between gap-2 py-1.5 px-2 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800/70 transition-colors">
+              <label class="flex items-center gap-2.5 flex-1 min-w-0 cursor-pointer">
+                <input type="checkbox" data-action="toggle-chapter" data-sub-id="${sub.id}" data-ch-id="${ch.id}"
+                  ${ch.done ? 'checked' : ''}
+                  class="w-4 h-4 rounded border-slate-300 dark:border-slate-600 text-indigo-600 focus:ring-indigo-500 cursor-pointer shrink-0" />
+                <span class="text-sm truncate ${ch.done ? 'line-through text-slate-400 dark:text-slate-500' : 'text-slate-700 dark:text-slate-200'}">${escapeHtml(ch.title)}</span>
+              </label>
+              <button type="button" data-action="delete-chapter" data-sub-id="${sub.id}" data-ch-id="${ch.id}" title="단원 삭제"
+                class="opacity-0 group-hover:opacity-100 focus:opacity-100 p-1 rounded text-slate-400 hover:text-rose-500 transition-all shrink-0">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              </button>
+            </li>
+          `).join('');
+
+          return `
+            <article class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm overflow-hidden flex flex-col">
+              <div class="p-4 sm:p-5">
+                <div class="flex items-start justify-between gap-2 mb-3">
+                  <div class="min-w-0 flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full ${ac.bg} shrink-0"></span>
+                    <h3 class="text-base font-bold text-slate-900 dark:text-white truncate">${escapeHtml(sub.name)}</h3>
+                    ${isComplete ? `<span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 shrink-0">완강</span>` : ''}
+                  </div>
+                  <div class="flex items-center gap-1 shrink-0">
+                    <button type="button" data-action="edit-subject" data-sub-id="${sub.id}" title="과목명 수정"
+                      class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+                      <i data-lucide="pencil" class="w-4 h-4"></i>
+                    </button>
+                    <button type="button" data-action="delete-subject" data-sub-id="${sub.id}" title="과목 삭제"
+                      class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors">
+                      <i data-lucide="trash-2" class="w-4 h-4"></i>
+                    </button>
+                  </div>
+                </div>
+
+                <div class="space-y-1.5">
+                  <div class="flex items-center justify-between text-xs">
+                    <span class="font-medium text-slate-500 dark:text-slate-400">${st.done} / ${st.total} 단원 완료</span>
+                    <span class="font-bold ${ac.text}">${st.pct}%</span>
+                  </div>
+                  <div class="w-full h-2.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                    <div class="h-full ${ac.bg} rounded-full progress-bar-fill" style="width: ${st.pct}%"></div>
+                  </div>
+                </div>
+
+                <div class="mt-3 pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                  <button type="button" data-action="toggle-expand" data-sub-id="${sub.id}"
+                    class="inline-flex items-center gap-1 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors">
+                    <i data-lucide="${sub.expanded ? 'chevron-up' : 'chevron-down'}" class="w-4 h-4"></i>
+                    <span>${sub.expanded ? '세부 단원 접기' : '세부 단원 펼치기 (' + sub.chapters.length + ')'}</span>
+                  </button>
+                  ${st.total > 0 ? `
+                    <button type="button" data-action="toggle-all-chapters" data-sub-id="${sub.id}"
+                      class="text-[11px] font-medium text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors">
+                      ${isComplete ? '전체 해제' : '전체 완료'}
+                    </button>
+                  ` : ''}
+                </div>
+
+                ${sub.expanded ? `
+                  <div class="mt-3 space-y-2">
+                    <ul class="chapter-list max-h-56 overflow-y-auto space-y-0.5 pr-1">
+                      ${chaptersHtml || '<li class="text-xs text-slate-400 py-2 text-center">등록된 세부 단원이 없습니다. 아래에서 추가해 보세요.</li>'}
+                    </ul>
+                    <form data-action="add-chapter-form" data-sub-id="${sub.id}" class="flex items-center gap-1.5 pt-1">
+                      <input type="text" name="chapterTitle" placeholder="새 세부 단원 추가..." required
+                        class="flex-1 px-3 py-1.5 rounded-lg text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                      <button type="submit"
+                        class="px-3 py-1.5 rounded-lg bg-slate-900 dark:bg-slate-700 hover:bg-indigo-600 text-white text-xs font-semibold transition-colors shrink-0">
+                        추가
+                      </button>
+                    </form>
+                  </div>
+                ` : ''}
+              </div>
+            </article>
+          `;
+        }).join('');
+
+        lucide.createIcons();
+      }
+
+      function renderGroups() {
+        const tabsWrap = document.getElementById('groups-tabs');
+        const panel = document.getElementById('active-group-panel');
+        const empty = document.getElementById('groups-empty');
+
+        if (!state.joinedGroupCodes.length) {
+          tabsWrap.innerHTML = '';
+          panel.classList.add('hidden');
+          empty.classList.remove('hidden');
+          lucide.createIcons();
+          return;
+        }
+        panel.classList.remove('hidden');
+        empty.classList.add('hidden');
+
+        const activeGrp = getActiveGroup();
+
+        tabsWrap.innerHTML = state.joinedGroupCodes.map((code) => {
+          const grp = state.groupsCache[code] || { code, name: code, members: {} };
+          const active = code === activeGrp.code;
+          const liveCnt = getGroupMembersArray(grp).filter((m) => m.studying).length;
+          return `
+            <button type="button" data-action="select-group" data-group-code="${escapeHtml(code)}"
+              class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition-all ${active ? 'bg-slate-900 text-white border-slate-900 dark:bg-white dark:text-slate-900 dark:border-white shadow-sm' : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'}">
+              <span>${escapeHtml(grp.name || code)}</span>
+              <span class="inline-flex items-center gap-1 text-[10px] px-1.5 py-0.5 rounded-full ${active ? 'bg-emerald-500/20 text-emerald-300 dark:text-emerald-700' : 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400'}">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>${liveCnt}
+              </span>
+            </button>
+          `;
+        }).join('');
+
+        const members = getGroupMembersArray(activeGrp);
+        const studyingCount = members.filter((m) => m.studying).length;
+        const totalSecs = members.reduce((acc, m) => acc + getMemberCurrentSeconds(m), 0);
+        const sortedMembers = [...members].sort((a, b) => getMemberCurrentSeconds(b) - getMemberCurrentSeconds(a));
+        lastGroupOrderKey = sortedMembers.map((m) => m.id).join(',');
+
+        document.getElementById('group-title').textContent = activeGrp.name || activeGrp.code;
+        document.getElementById('group-desc').textContent = activeGrp.description || '함께 공부 시간을 공유하는 스터디 그룹입니다.';
+        document.getElementById('group-studying-count').textContent = studyingCount + '명 공부 중';
+        document.getElementById('group-invite-code').textContent = '초대코드: ' + activeGrp.code;
+        document.getElementById('group-stat-members').textContent = members.length + '명';
+        document.getElementById('group-stat-total-time').textContent = formatKoreanDuration(totalSecs);
+        document.getElementById('group-stat-leader').textContent = sortedMembers.length ? sortedMembers[0].name : '-';
+
+        const listEl = document.getElementById('group-members-list');
+        if (!sortedMembers.length) {
+          listEl.innerHTML = '<li class="text-xs text-slate-400 text-center py-6">아직 참여 중인 멤버가 없습니다.</li>';
+        } else {
+          listEl.innerHTML = sortedMembers.map((m, idx) => {
+            const isMe = m.id === state.myMemberId;
+            const secs = getMemberCurrentSeconds(m);
+            const rankColors = ['bg-amber-100 text-amber-700 dark:bg-amber-950/70 dark:text-amber-300', 'bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200', 'bg-orange-100 text-orange-700 dark:bg-orange-950/70 dark:text-orange-300'];
+            const rankClass = rankColors[idx] || 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400';
+            return `
+              <li class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl border ${isMe ? 'border-indigo-200 dark:border-indigo-800/80 bg-indigo-50/40 dark:bg-indigo-950/20' : 'border-slate-100 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40'}">
+                <div class="flex items-center gap-3 min-w-0">
+                  <span class="w-6 h-6 rounded-full text-xs font-bold flex items-center justify-center shrink-0 ${rankClass}">${idx + 1}</span>
+                  <div class="relative shrink-0">
+                    <div class="w-9 h-9 rounded-full ${m.studying ? 'bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300' : 'bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300'} font-bold text-sm flex items-center justify-center">
+                      ${escapeHtml((m.name || '나').slice(0, 1))}
+                    </div>
+                    <span class="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full border-2 border-white dark:border-slate-900 ${m.studying ? 'bg-emerald-500 animate-pulse' : 'bg-slate-400'}"></span>
+                  </div>
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-1.5">
+                      <span class="text-sm font-bold text-slate-900 dark:text-white truncate">${escapeHtml(m.name || '익명')}</span>
+                      ${isMe ? '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-indigo-600 text-white">나</span>' : ''}
+                      <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${m.studying ? 'bg-emerald-100 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300' : 'bg-slate-200/80 dark:bg-slate-700 text-slate-600 dark:text-slate-300'}">
+                        ${m.studying ? '공부 중' : '휴식 중'}
+                      </span>
+                    </div>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">
+                      ${m.studying ? '📖 ' + escapeHtml(m.currentSubject || '집중 학습 중') : '최근 학습: ' + escapeHtml(m.currentSubject || '-')}
+                    </p>
+                  </div>
+                </div>
+
+                <div class="flex items-center justify-between sm:justify-end gap-3 shrink-0 pl-9 sm:pl-0">
+                  <div class="text-right">
+                    <p data-live-member-time="${escapeHtml(m.id)}" class="text-sm font-bold tabular-nums ${m.studying ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-700 dark:text-slate-200'}">${formatHMS(secs)}</p>
+                    <p class="text-[10px] text-slate-400">오늘 공부 시간</p>
+                  </div>
+                  <button type="button" data-action="cheer-member" data-member-id="${escapeHtml(m.id)}" title="응원 보내기"
+                    class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:border-amber-400 text-xs font-semibold text-slate-600 dark:text-slate-300 transition-colors">
+                    <span>👏</span>
+                    <span>${m.cheers || 0}</span>
+                  </button>
+                </div>
+              </li>
+            `;
+          }).join('');
+        }
+
+        const nickInput = document.getElementById('my-nickname-input');
+        if (document.activeElement !== nickInput) nickInput.value = state.myNickname;
+
+        const mySubSel = document.getElementById('my-subject-select');
+        const allSubjects = [];
+        state.goals.forEach((g) => {
+          g.subjects.forEach((s) => allSubjects.push({ label: `${g.name} · ${s.name}`, value: s.name }));
+        });
+        mySubSel.innerHTML = (allSubjects.length
+          ? allSubjects.map((o) => `<option value="${escapeHtml(o.value)}">${escapeHtml(o.label)}</option>`).join('')
+          : '<option value="집중 학습">집중 학습</option>');
+        if (allSubjects.some((o) => o.value === state.myCurrentSubject)) {
+          mySubSel.value = state.myCurrentSubject;
+        } else if (allSubjects.length) {
+          state.myCurrentSubject = allSubjects[0].value;
+          mySubSel.value = state.myCurrentSubject;
+        }
+
+        document.getElementById('my-shared-time-display').textContent = formatHMS(getMyCurrentSeconds());
+        const myBadge = document.getElementById('my-live-badge');
+        const liveBtn = document.getElementById('btn-group-live-toggle');
+        const liveLabel = document.getElementById('label-group-live-toggle');
+
+        if (state.isStudyingLive) {
+          myBadge.textContent = '공부 중';
+          myBadge.className = 'px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300';
+          liveBtn.className = 'w-full py-2.5 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold flex items-center justify-center gap-2 shadow-sm transition-colors';
+          liveLabel.textContent = '공부 잠시 멈추기 (휴식)';
+        } else {
+          myBadge.textContent = '휴식 중';
+          myBadge.className = 'px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300';
+          liveBtn.className = 'w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold flex items-center justify-center gap-2 shadow-sm transition-colors';
+          liveLabel.textContent = '지금 공부 시작하기';
+        }
+
+        lucide.createIcons();
+      }
+
+      function renderTodayTasks() {
+        const now = new Date();
+        const days = ['일', '월', '화', '수', '목', '금', '토'];
+        document.getElementById('today-date-label').textContent =
+          `${now.getFullYear()}년 ${now.getMonth() + 1}월 ${now.getDate()}일 (${days[now.getDay()]})`;
+
+        const sel = document.getElementById('task-subject-select');
+        const prevVal = sel.value;
+        const options = ['<option value="">과목 연결 (선택)</option>'];
+        state.goals.forEach((g) => {
+          g.subjects.forEach((s) => {
+            const label = `${g.name} · ${s.name}`;
+            options.push(`<option value="${escapeHtml(label)}">${escapeHtml(label)}</option>`);
+          });
+        });
+        sel.innerHTML = options.join('');
+        sel.value = prevVal;
+
+        const list = document.getElementById('today-tasks-list');
+        const empty = document.getElementById('today-tasks-empty');
+
+        if (!state.todayTasks.length) {
+          list.innerHTML = '';
+          empty.classList.remove('hidden');
+          lucide.createIcons();
+          return;
+        }
+        empty.classList.add('hidden');
+
+        list.innerHTML = state.todayTasks.map((task) => `
+          <li class="group flex items-center justify-between gap-2.5 p-3 rounded-xl border border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 hover:border-slate-200 dark:hover:border-slate-700 transition-colors">
+            <label class="flex items-center gap-3 flex-1 min-w-0 cursor-pointer">
+              <input type="checkbox" data-action="toggle-task" data-task-id="${task.id}" ${task.done ? 'checked' : ''}
+                class="w-4 h-4 rounded border-slate-300 dark:border-slate-600 text-indigo-600 focus:ring-indigo-500 cursor-pointer shrink-0" />
+              <div class="min-w-0 flex-1">
+                <p class="text-sm font-medium truncate ${task.done ? 'line-through text-slate-400' : 'text-slate-800 dark:text-slate-100'}">${escapeHtml(task.title)}</p>
+                ${task.subjectLabel ? `<span class="inline-block mt-0.5 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400">${escapeHtml(task.subjectLabel)}</span>` : ''}
+              </div>
+            </label>
+            <button type="button" data-action="delete-task" data-task-id="${task.id}" title="삭제"
+              class="opacity-0 group-hover:opacity-100 focus:opacity-100 p-1.5 rounded-lg text-slate-400 hover:text-rose-600 transition-all shrink-0">
+              <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+          </li>
+        `).join('');
+
+        lucide.createIcons();
+      }
+
+      function renderCharts() {
+        if (activeTab !== 'analytics') return;
+        const isDark = state.darkMode;
+        const textColor = isDark ? '#cbd5e1' : '#475569';
+        const gridColor = isDark ? 'rgba(148, 163, 184, 0.12)' : 'rgba(148, 163, 184, 0.2)';
+
+        const activeGoal = getActiveGoal();
+        document.getElementById('analytics-bar-title').textContent =
+          activeGoal ? `${activeGoal.name} — 과목별 진도율` : '과목별 진도율';
+
+        const subjects = activeGoal ? activeGoal.subjects : [];
+        const goalColor = activeGoal ? (COLOR_MAP[activeGoal.color] || COLOR_MAP.indigo).hex : '#6366f1';
+        const labels = subjects.map((s) => s.name);
+        const pcts = subjects.map((s) => getSubjectStats(s).pct);
+
+        const barCtx = document.getElementById('chart-subjects-bar').getContext('2d');
+        if (barChartInstance) barChartInstance.destroy();
+        barChartInstance = new Chart(barCtx, {
+          type: 'bar',
+          data: {
+            labels: labels.length ? labels : ['등록된 과목 없음'],
+            datasets: [{
+              label: '진도율 (%)',
+              data: pcts.length ? pcts : [0],
+              backgroundColor: labels.length ? goalColor : '#cbd5e1',
+              borderRadius: 8,
+              barThickness: 24,
+            }],
+          },
+          options: {
+            indexAxis: 'y',
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false }, tooltip: { callbacks: { label: (ctx) => ctx.raw + '%' } } },
+            scales: {
+              x: { min: 0, max: 100, ticks: { color: textColor, callback: (v) => v + '%' }, grid: { color: gridColor } },
+              y: { ticks: { color: textColor }, grid: { display: false } },
+            },
+          },
+        });
+
+        let totalDone = 0;
+        let totalLeft = 0;
+        state.goals.forEach((g) => {
+          const gs = getGoalStats(g);
+          totalDone += gs.done;
+          totalLeft += Math.max(0, gs.total - gs.done);
+        });
+
+        const doughnutCtx = document.getElementById('chart-overall-doughnut').getContext('2d');
+        if (doughnutChartInstance) doughnutChartInstance.destroy();
+        doughnutChartInstance = new Chart(doughnutCtx, {
+          type: 'doughnut',
+          data: {
+            labels: ['완료된 단원', '남은 단원'],
+            datasets: [{
+              data: (totalDone + totalLeft === 0) ? [0, 1] : [totalDone, totalLeft],
+              backgroundColor: ['#4f46e5', isDark ? '#334155' : '#e2e8f0'],
+              borderWidth: 0,
+              hoverOffset: 4,
+            }],
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: '68%',
+            plugins: { legend: { position: 'bottom', labels: { color: textColor, padding: 16, usePointStyle: true } } },
+          },
+        });
+      }
+
+      function renderAll() {
+        applyTheme();
+        updateFbStatusUI();
+        renderLiveHeaderPill();
+        renderKPIs();
+        renderGoalsAndSubjects();
+        renderGroups();
+        renderTodayTasks();
+        renderCharts();
+      }
+
+      // --- Unified Study Live State & Pomodoro Synchronization ---
+      function stopTimerInterval() {
+        if (timerInterval) {
+          clearInterval(timerInterval);
+          timerInterval = null;
+        }
+        timerRunning = false;
+      }
+
+      function setMyLiveStudying(nextLive, fromTimer) {
+        if (state.isStudyingLive === nextLive) return;
+        if (nextLive) {
+          state.isStudyingLive = true;
+          state.myStartedAt = Date.now();
+          showToast(`"${state.myCurrentSubject}" 공부를 시작했습니다! 그룹에 실시간 공유됩니다.`, 'success');
+        } else {
+          state.myAccumulatedSeconds = getMyCurrentSeconds();
+          state.myStartedAt = null;
+          state.isStudyingLive = false;
+          // Keep Pomodoro timer in sync if stopped from Header or Group tab
+          if (!fromTimer && timerRunning && !timerModeLabel.includes('휴식')) {
+            stopTimerInterval();
+            updateTimerUI();
+          }
+          showToast('공부 상태를 휴식 중으로 전환했습니다.');
+        }
+        saveState();
+        pushMyStatusToAllGroups();
+        renderLiveHeaderPill();
+        renderKPIs();
+        renderGroups();
+      }
+
+      // --- Live 1s Local Ticker + 5s Firebase Poller ---
+      function startLiveLoops() {
+        if (liveTickerInterval) clearInterval(liveTickerInterval);
+        liveTickerInterval = setInterval(() => {
+          renderLiveHeaderPill();
+          const mySecs = getMyCurrentSeconds();
+          const myDisp = document.getElementById('my-shared-time-display');
+          if (myDisp) myDisp.textContent = formatHMS(mySecs);
+
+          const activeGrp = getActiveGroup();
+          if (activeGrp && activeTab === 'groups') {
+            const members = getGroupMembersArray(activeGrp);
+            const sorted = [...members].sort((a, b) => getMemberCurrentSeconds(b) - getMemberCurrentSeconds(a));
+            const orderKey = sorted.map((m) => m.id).join(',');
+
+            if (orderKey !== lastGroupOrderKey) {
+              // Rank changed! Re-render leaderboard cleanly
+              renderGroups();
+            } else {
+              members.forEach((m) => {
+                const el = document.querySelector(`[data-live-member-time="${CSS.escape(m.id)}"]`);
+                if (el) el.textContent = formatHMS(getMemberCurrentSeconds(m));
+              });
+              const totalSecs = members.reduce((acc, m) => acc + getMemberCurrentSeconds(m), 0);
+              const totEl = document.getElementById('group-stat-total-time');
+              if (totEl) totEl.textContent = formatKoreanDuration(totalSecs);
+            }
+          }
+
+          if (mySecs % 30 === 0) {
+            const timeStr = formatKoreanDuration(mySecs);
+            document.getElementById('kpi-focus-mins').textContent = '오늘 공부 시간 ' + timeStr;
+            document.getElementById('timer-today-total').textContent = timeStr;
+          }
+        }, 1000);
+
+        if (fbPollInterval) clearInterval(fbPollInterval);
+        fbPollInterval = setInterval(() => {
+          if (state.firebaseUrl && state.activeGroupCode) {
+            syncActiveGroupFromFirebase(true);
+          }
+        }, 5000);
+      }
+
+      // --- Tab Switching ---
+      document.querySelectorAll('.tab-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          activeTab = btn.dataset.tab;
+          document.querySelectorAll('.tab-btn').forEach((b) => {
+            const isActive = b.dataset.tab === activeTab;
+            const base = 'tab-btn whitespace-nowrap flex-1 sm:flex-initial px-4 py-2 rounded-lg text-sm font-semibold transition-all ';
+            const extra = b.dataset.tab === 'groups' ? ' inline-flex items-center justify-center gap-1.5' : '';
+            b.className = base + (isActive
+              ? 'bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-sm'
+              : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white') + extra;
+          });
+          document.getElementById('view-goals').classList.toggle('hidden', activeTab !== 'goals');
+          document.getElementById('view-groups').classList.toggle('hidden', activeTab !== 'groups');
+          document.getElementById('view-today').classList.toggle('hidden', activeTab !== 'today');
+          document.getElementById('view-analytics').classList.toggle('hidden', activeTab !== 'analytics');
+          if (activeTab === 'groups') {
+            renderGroups();
+            syncActiveGroupFromFirebase(true);
+          }
+          if (activeTab === 'analytics') renderCharts();
+        });
+      });
+
+      // --- Header Controls ---
+      document.getElementById('btn-theme-toggle').addEventListener('click', () => {
+        state.darkMode = !state.darkMode;
+        saveState();
+        renderAll();
+      });
+
+      document.getElementById('btn-header-live-toggle').addEventListener('click', () => {
+        setMyLiveStudying(!state.isStudyingLive, false);
+      });
+
+      // --- Goal Strip & Active Goal Controls ---
+      document.getElementById('goals-strip').addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-action="select-goal"]');
+        if (!btn) return;
+        state.activeGoalId = btn.dataset.goalId;
+        saveState();
+        renderKPIs();
+        renderGoalsAndSubjects();
+      });
+
+      document.getElementById('btn-edit-active-goal').addEventListener('click', () => {
+        const goal = getActiveGoal();
+        if (goal) openGoalModal(goal);
+      });
+
+      document.getElementById('btn-delete-active-goal').addEventListener('click', () => {
+        const goal = getActiveGoal();
+        if (!goal) return;
+        openConfirmModal(
+          `"${goal.name}" 목표를 삭제할까요?`,
+          '이 목표에 포함된 모든 시험 과목과 단원 기록이 삭제됩니다.',
+          () => {
+            state.goals = state.goals.filter((g) => g.id !== goal.id);
+            state.activeGoalId = state.goals.length ? state.goals[0].id : '';
+            saveState();
+            renderAll();
+            showToast('목표가 삭제되었습니다.');
+          }
+        );
+      });
+
+      document.getElementById('status-filter').addEventListener('change', (e) => {
+        filterStatus = e.target.value;
+        renderGoalsAndSubjects();
+      });
+
+      document.getElementById('search-input').addEventListener('input', (e) => {
+        searchQuery = e.target.value;
+        renderGoalsAndSubjects();
+      });
+
+      // --- Subjects & Chapters Delegated Events ---
+      const subjectsGrid = document.getElementById('subjects-grid');
+
+      subjectsGrid.addEventListener('change', (e) => {
+        const cb = e.target.closest('input[data-action="toggle-chapter"]');
+        if (!cb) return;
+        const goal = getActiveGoal();
+        if (!goal) return;
+        const sub = goal.subjects.find((s) => s.id === cb.dataset.subId);
+        if (!sub) return;
+        const ch = sub.chapters.find((c) => c.id === cb.dataset.chId);
+        if (!ch) return;
+        const prevPct = getSubjectStats(sub).pct;
+        ch.done = cb.checked;
+        const nextPct = getSubjectStats(sub).pct;
+        saveState();
+        renderKPIs();
+        renderGoalsAndSubjects();
+        if (prevPct < 100 && nextPct === 100) {
+          triggerConfetti();
+          showToast(`"${sub.name}" 과목 완강을 축하합니다!`, 'success');
+        }
+      });
+
+      subjectsGrid.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-action]');
+        if (!btn) return;
+        const goal = getActiveGoal();
+        if (!goal) return;
+        const action = btn.dataset.action;
+        const sub = goal.subjects.find((s) => s.id === btn.dataset.subId);
+        if (!sub) return;
+
+        if (action === 'toggle-expand') {
+          sub.expanded = !sub.expanded;
+          saveState();
+          renderGoalsAndSubjects();
+        } else if (action === 'toggle-all-chapters') {
+          const st = getSubjectStats(sub);
+          const markDone = !(st.total > 0 && st.done === st.total);
+          sub.chapters.forEach((c) => { c.done = markDone; });
+          saveState();
+          renderKPIs();
+          renderGoalsAndSubjects();
+          if (markDone && sub.chapters.length > 0) {
+            triggerConfetti();
+            showToast(`"${sub.name}" 모든 단원을 완료했습니다!`, 'success');
+          }
+        } else if (action === 'delete-chapter') {
+          sub.chapters = sub.chapters.filter((c) => c.id !== btn.dataset.chId);
+          saveState();
+          renderKPIs();
+          renderGoalsAndSubjects();
+        } else if (action === 'edit-subject') {
+          openSubjectModal(sub);
+        } else if (action === 'delete-subject') {
+          openConfirmModal(
+            `"${sub.name}" 과목을 삭제할까요?`,
+            '이 과목의 모든 세부 단원 진도가 삭제됩니다.',
+            () => {
+              goal.subjects = goal.subjects.filter((s) => s.id !== sub.id);
+              saveState();
+              renderAll();
+              showToast('과목이 삭제되었습니다.');
+            }
+          );
+        }
+      });
+
+      subjectsGrid.addEventListener('submit', (e) => {
+        const form = e.target.closest('form[data-action="add-chapter-form"]');
+        if (!form) return;
+        e.preventDefault();
+        const goal = getActiveGoal();
+        if (!goal) return;
+        const sub = goal.subjects.find((s) => s.id === form.dataset.subId);
+        if (!sub) return;
+        const input = form.querySelector('input[name="chapterTitle"]');
+        const title = input.value.trim();
+        if (!title) return;
+        sub.chapters.push({ id: uid('ch'), title, done: false });
+        saveState();
+        renderKPIs();
+        renderGoalsAndSubjects();
+        showToast('세부 단원이 추가되었습니다.');
+      });
+
+      // --- Goal Modal ---
+      function updateColorSwatches(color) {
+        selectedColor = color;
+        document.querySelectorAll('.color-swatch').forEach((sw) => {
+          const isSel = sw.dataset.color === color;
+          sw.classList.toggle('ring-2', isSel);
+          sw.classList.toggle('ring-offset-2', isSel);
+          sw.classList.toggle('ring-slate-900', isSel);
+          sw.classList.toggle('dark:ring-white', isSel);
+        });
+      }
+
+      function openGoalModal(editGoal) {
+        const isEdit = Boolean(editGoal);
+        document.getElementById('modal-goal-title').textContent = isEdit ? '목표 수정' : '새 목표 추가';
+        document.getElementById('goal-edit-id').value = isEdit ? editGoal.id : '';
+        document.getElementById('goal-name').value = isEdit ? editGoal.name : '';
+        document.getElementById('goal-category').value = isEdit ? editGoal.category : '공무원/고시';
+        document.getElementById('goal-target-date').value = isEdit ? (editGoal.targetDate || '') : '';
+        updateColorSwatches(isEdit ? editGoal.color : 'indigo');
+        openModal('modal-goal');
+        document.getElementById('goal-name').focus();
+      }
+
+      document.getElementById('btn-open-add-goal').addEventListener('click', () => openGoalModal(null));
+      document.getElementById('color-picker').addEventListener('click', (e) => {
+        const sw = e.target.closest('.color-swatch');
+        if (sw) updateColorSwatches(sw.dataset.color);
+      });
+
+      document.getElementById('form-goal').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const editId = document.getElementById('goal-edit-id').value;
+        const name = document.getElementById('goal-name').value.trim();
+        const category = document.getElementById('goal-category').value;
+        const targetDate = document.getElementById('goal-target-date').value;
+        if (!name) return;
+
+        if (editId) {
+          const g = state.goals.find((x) => x.id === editId);
+          if (g) { g.name = name; g.category = category; g.targetDate = targetDate; g.color = selectedColor; }
+          showToast('목표가 수정되었습니다.');
+        } else {
+          const newGoal = { id: uid('goal'), name, category, color: selectedColor, targetDate, subjects: [] };
+          state.goals.unshift(newGoal);
+          state.activeGoalId = newGoal.id;
+          showToast(`"${name}" 목표가 추가되었습니다.`, 'success');
+        }
+        saveState();
+        closeModal('modal-goal');
+        renderAll();
+      });
+
+      // --- Subject Modal ---
+      function openSubjectModal(editSub) {
+        const isEdit = Boolean(editSub);
+        document.getElementById('modal-subject-title').textContent = isEdit ? '과목명 수정' : '시험 과목 추가';
+        document.getElementById('subject-edit-id').value = isEdit ? editSub.id : '';
+        document.getElementById('subject-name').value = isEdit ? editSub.name : '';
+        document.getElementById('subject-manual-chapters').value = '';
+        document.getElementById('subject-initial-chapters-wrap').classList.toggle('hidden', isEdit);
+        openModal('modal-subject');
+        document.getElementById('subject-name').focus();
+      }
+
+      document.getElementById('btn-open-add-subject').addEventListener('click', () => openSubjectModal(null));
+
+      document.getElementById('form-subject').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const goal = getActiveGoal();
+        if (!goal) return;
+        const editId = document.getElementById('subject-edit-id').value;
+        const name = document.getElementById('subject-name').value.trim();
+        if (!name) return;
+
+        if (editId) {
+          const sub = goal.subjects.find((s) => s.id === editId);
+          if (sub) sub.name = name;
+          showToast('과목명이 수정되었습니다.');
+        } else {
+          const lines = document.getElementById('subject-manual-chapters').value
+            .split('\n')
+            .map((l) => l.trim())
+            .filter(Boolean);
+          const chapters = lines.map((line) => ({ id: uid('ch'), title: line, done: false }));
+          goal.subjects.push({ id: uid('sub'), name, expanded: true, chapters });
+          showToast(`"${name}" 과목이 추가되었습니다.`, 'success');
+        }
+        saveState();
+        closeModal('modal-subject');
+        renderAll();
+      });
+
+      // --- Study Groups & Firebase Actions ---
+      document.getElementById('btn-fb-sync-now').addEventListener('click', () => {
+        syncActiveGroupFromFirebase(false);
+      });
+
+      document.getElementById('btn-open-fb-settings').addEventListener('click', () => {
+        document.getElementById('fb-url-input').value = state.firebaseUrl || DEFAULT_FB_CANDIDATES[0];
+        openModal('modal-fb-settings');
+      });
+
+      document.querySelectorAll('[data-fb-preset]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.getElementById('fb-url-input').value = btn.dataset.fbPreset;
+        });
+      });
+
+      document.getElementById('form-fb-settings').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const url = normalizeFbUrl(document.getElementById('fb-url-input').value);
+        if (!url) return;
+        state.firebaseUrl = url;
+        saveState();
+        closeModal('modal-fb-settings');
+        const ok = await detectFirebaseEndpoint();
+        if (ok) {
+          await ensureDefaultGroupInFirebase(state.activeGroupCode);
+          await syncActiveGroupFromFirebase(true);
+          showToast('Firebase 데이터베이스에 연결되었습니다!', 'success');
+        } else {
+          showToast('연결에 실패했습니다. URL 또는 보안 규칙을 확인하세요.', 'error');
+        }
+      });
+
+      document.getElementById('btn-open-add-group').addEventListener('click', () => {
+        document.getElementById('group-name-input').value = '';
+        document.getElementById('group-desc-input').value = '';
+        openModal('modal-group');
+        document.getElementById('group-name-input').focus();
+      });
+
+      document.getElementById('form-group').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const name = document.getElementById('group-name-input').value.trim();
+        const desc = document.getElementById('group-desc-input').value.trim();
+        if (!name) return;
+        const code = 'STUDY-' + Math.random().toString(36).slice(2, 6).toUpperCase();
+        const groupPayload = {
+          code,
+          name,
+          description: desc || '함께 공부 시간을 공유하는 스터디 그룹입니다.',
+          createdAt: Date.now(),
+          members: {
+            [state.myMemberId]: { ...buildMyMemberPayload(), cheers: 0 },
+          },
+        };
+
+        state.groupsCache[code] = groupPayload;
+        if (!state.joinedGroupCodes.includes(code)) state.joinedGroupCodes.unshift(code);
+        state.activeGroupCode = code;
+        saveState();
+        closeModal('modal-group');
+        renderAll();
+
+        if (state.firebaseUrl) {
+          try {
+            await fetch(`${state.firebaseUrl}/study_groups/${encodeURIComponent(code)}.json`, {
+              method: 'PUT',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(groupPayload),
+            });
+          } catch (err) {
+            // Saved locally
+          }
+        }
+        showToast(`"${name}" 그룹이 생성되었습니다! 초대코드: ${code}`, 'success');
+      });
+
+      document.getElementById('btn-open-join-group').addEventListener('click', () => {
+        document.getElementById('join-code-input').value = '';
+        openModal('modal-join-group');
+        document.getElementById('join-code-input').focus();
+      });
+
+      document.getElementById('form-join-group').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const code = document.getElementById('join-code-input').value.trim().toUpperCase();
+        if (!code) return;
+        if (!state.firebaseUrl) {
+          showToast('먼저 Firebase 연결을 확인해 주세요.', 'error');
+          return;
+        }
+        try {
+          const res = await fetch(`${state.firebaseUrl}/study_groups/${encodeURIComponent(code)}.json`);
+          if (!res.ok) throw new Error('Fetch failed');
+          const data = await res.json();
+          if (!data) {
+            showToast(`초대코드 "${code}"에 해당하는 그룹을 찾을 수 없습니다.`, 'error');
+            return;
+          }
+          state.groupsCache[code] = {
+            code,
+            name: data.name || code,
+            description: data.description || '',
+            members: data.members || {},
+          };
+          if (!state.joinedGroupCodes.includes(code)) state.joinedGroupCodes.unshift(code);
+          state.activeGroupCode = code;
+          await pushMyStatusToAllGroups();
+          closeModal('modal-join-group');
+          renderAll();
+          showToast(`"${data.name || code}" 그룹에 참여했습니다!`, 'success');
+        } catch (err) {
+          showToast('그룹을 불러오지 못했습니다. 연결 상태를 확인하세요.', 'error');
+        }
+      });
+
+      document.getElementById('groups-tabs').addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-action="select-group"]');
+        if (!btn) return;
+        state.activeGroupCode = btn.dataset.groupCode;
+        saveState();
+        renderLiveHeaderPill();
+        renderGroups();
+        syncActiveGroupFromFirebase(true);
+      });
+
+      function fallbackCopy(text) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast('초대코드가 복사되었습니다!', 'success');
+        } catch (e) {
+          showToast('초대코드: ' + text);
+        }
+        ta.remove();
+      }
+
+      document.getElementById('btn-copy-invite').addEventListener('click', () => {
+        const grp = getActiveGroup();
+        if (!grp) return;
+        const text = grp.code;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(() => {
+            showToast(`초대코드(${text})가 복사되었습니다!`, 'success');
+          }).catch(() => fallbackCopy(text));
+        } else {
+          fallbackCopy(text);
+        }
+      });
+
+      document.getElementById('btn-leave-group').addEventListener('click', () => {
+        const grp = getActiveGroup();
+        if (!grp) return;
+        openConfirmModal(
+          `"${grp.name}" 그룹에서 나갈까요?`,
+          '그룹 목록에서 제거되며 내 실시간 공유가 중단됩니다.',
+          async () => {
+            const code = grp.code;
+            state.joinedGroupCodes = state.joinedGroupCodes.filter((c) => c !== code);
+            delete state.groupsCache[code];
+            state.activeGroupCode = state.joinedGroupCodes[0] || '';
+            saveState();
+            renderAll();
+            if (state.firebaseUrl) {
+              try {
+                await fetch(`${state.firebaseUrl}/study_groups/${encodeURIComponent(code)}/members/${encodeURIComponent(state.myMemberId)}.json`, {
+                  method: 'DELETE',
+                });
+              } catch (err) {
+                // Ignore network error on leave
+              }
+            }
+            showToast('그룹에서 나갔습니다.');
+          }
+        );
+      });
+
+      document.getElementById('btn-group-live-toggle').addEventListener('click', () => {
+        setMyLiveStudying(!state.isStudyingLive, false);
+      });
+
+      // Update nickname on change/blur (avoids heavy re-render on every keystroke)
+      document.getElementById('my-nickname-input').addEventListener('change', (e) => {
+        state.myNickname = e.target.value.trim() || '나';
+        saveState();
+        pushMyStatusToAllGroups();
+        renderGroups();
+        showToast('닉네임이 업데이트되었습니다.');
+      });
+
+      document.getElementById('my-subject-select').addEventListener('change', (e) => {
+        state.myCurrentSubject = e.target.value;
+        saveState();
+        pushMyStatusToAllGroups();
+        renderGroups();
+      });
+
+      document.getElementById('group-members-list').addEventListener('click', async (e) => {
+        const btn = e.target.closest('button[data-action="cheer-member"]');
+        if (!btn) return;
+        const grp = getActiveGroup();
+        if (!grp || !grp.members) return;
+        const memberId = btn.dataset.memberId;
+        const member = grp.members[memberId];
+        if (!member) return;
+        const nextCheers = (Number(member.cheers) || 0) + 1;
+        member.cheers = nextCheers;
+        saveState();
+        renderGroups();
+        showToast(`${member.name || '멤버'} 님에게 응원을 보냈습니다! 👏`);
+
+        if (state.firebaseUrl) {
+          try {
+            await fetch(`${state.firebaseUrl}/study_groups/${encodeURIComponent(grp.code)}/members/${encodeURIComponent(memberId)}.json`, {
+              method: 'PATCH',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ cheers: nextCheers }),
+            });
+          } catch (err) {
+            // Keep optimistic UI
+          }
+        }
+      });
+
+      // --- Confirm Modal ---
+      function openConfirmModal(title, desc, onOk) {
+        document.getElementById('confirm-title').textContent = title;
+        document.getElementById('confirm-desc').textContent = desc;
+        confirmCallback = onOk;
+        openModal('modal-confirm');
+      }
+
+      document.getElementById('btn-confirm-ok').addEventListener('click', () => {
+        const cb = confirmCallback;
+        closeModal('modal-confirm');
+        if (typeof cb === 'function') cb();
+      });
+
+      // --- Today Tasks Events ---
+      document.getElementById('form-add-task').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const input = document.getElementById('task-title-input');
+        const title = input.value.trim();
+        const subjectLabel = document.getElementById('task-subject-select').value;
+        if (!title) return;
+        state.todayTasks.unshift({ id: uid('t'), title, subjectLabel, done: false });
+        input.value = '';
+        saveState();
+        renderKPIs();
+        renderTodayTasks();
+      });
+
+      document.getElementById('today-tasks-list').addEventListener('change', (e) => {
+        const cb = e.target.closest('input[data-action="toggle-task"]');
+        if (!cb) return;
+        const task = state.todayTasks.find((t) => t.id === cb.dataset.taskId);
+        if (!task) return;
+        task.done = cb.checked;
+        saveState();
+        renderKPIs();
+        renderTodayTasks();
+      });
+
+      document.getElementById('today-tasks-list').addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-action="delete-task"]');
+        if (!btn) return;
+        state.todayTasks = state.todayTasks.filter((t) => t.id !== btn.dataset.taskId);
+        saveState();
+        renderKPIs();
+        renderTodayTasks();
+      });
+
+      document.getElementById('btn-clear-done-tasks').addEventListener('click', () => {
+        const before = state.todayTasks.length;
+        state.todayTasks = state.todayTasks.filter((t) => !t.done);
+        if (state.todayTasks.length < before) {
+          saveState();
+          renderKPIs();
+          renderTodayTasks();
+          showToast('완료된 할 일을 정리했습니다.');
+        }
+      });
+
+      // --- Pomodoro Timer ---
+      function updateTimerUI() {
+        const mins = Math.floor(timerRemainingSeconds / 60);
+        const secs = timerRemainingSeconds % 60;
+        document.getElementById('timer-display').textContent =
+          String(mins).padStart(2, '0') + ':' + String(secs).padStart(2, '0');
+        const pct = timerTotalSeconds === 0 ? 0 : (timerRemainingSeconds / timerTotalSeconds) * 100;
+        document.getElementById('timer-progress-bar').style.width = pct + '%';
+        document.getElementById('timer-mode-label').textContent = timerModeLabel;
+        document.getElementById('label-timer-start').textContent = timerRunning ? '일시정지' : '시작';
+      }
+
+      document.querySelectorAll('.timer-preset').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          stopTimerInterval();
+          if (state.isStudyingLive) setMyLiveStudying(false, true);
+          const mins = parseInt(btn.dataset.mins, 10) || 25;
+          timerTotalSeconds = mins * 60;
+          timerRemainingSeconds = mins * 60;
+          timerModeLabel = btn.dataset.mode;
+          document.querySelectorAll('.timer-preset').forEach((b) => {
+            const active = b === btn;
+            b.className = active
+              ? 'timer-preset py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-sm transition-all'
+              : 'timer-preset py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 transition-all';
+          });
+          updateTimerUI();
+        });
+      });
+
+      document.getElementById('btn-timer-start').addEventListener('click', () => {
+        if (timerRunning) {
+          stopTimerInterval();
+          if (!timerModeLabel.includes('휴식') && state.isStudyingLive) setMyLiveStudying(false, true);
+          updateTimerUI();
+          return;
+        }
+        if (timerRemainingSeconds <= 0) timerRemainingSeconds = timerTotalSeconds;
+        timerRunning = true;
+        if (!timerModeLabel.includes('휴식') && !state.isStudyingLive) {
+          setMyLiveStudying(true, true);
+        }
+        updateTimerUI();
+        timerInterval = setInterval(() => {
+          timerRemainingSeconds--;
+          if (timerRemainingSeconds <= 0) {
+            timerRemainingSeconds = 0;
+            stopTimerInterval();
+            playChime();
+            if (!timerModeLabel.includes('휴식') && state.isStudyingLive) {
+              setMyLiveStudying(false, true);
+            }
+            showToast(`${timerModeLabel} 완료! 수고하셨습니다.`, 'success');
+          }
+          updateTimerUI();
+        }, 1000);
+      });
+
+      document.getElementById('btn-timer-reset').addEventListener('click', () => {
+        stopTimerInterval();
+        if (state.isStudyingLive) setMyLiveStudying(false, true);
+        timerRemainingSeconds = timerTotalSeconds;
+        updateTimerUI();
+      });
+
+      document.getElementById('btn-sound-toggle').addEventListener('click', () => {
+        soundEnabled = !soundEnabled;
+        document.getElementById('icon-sound-on').classList.toggle('hidden', !soundEnabled);
+        document.getElementById('icon-sound-off').classList.toggle('hidden', soundEnabled);
+        document.getElementById('label-sound').textContent = soundEnabled ? '알림음 켜짐' : '음소거';
+      });
+
+      // --- Export / Import / Reset ---
+      document.getElementById('btn-export-json').addEventListener('click', () => {
+        const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'study_progress_backup_' + getTodayKey() + '.json';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast('백업 파일이 다운로드되었습니다.', 'success');
+      });
+
+      document.getElementById('input-import-json').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(reader.result);
+            if (!parsed || !Array.isArray(parsed.goals)) throw new Error('Invalid format');
+            state = {
+              ...createSampleState(),
+              ...parsed,
+              isStudyingLive: false,
+              myStartedAt: null,
+            };
+            saveState();
+            renderAll();
+            showToast('백업 데이터를 불러왔습니다.', 'success');
+          } catch (err) {
+            showToast('올바른 JSON 백업 파일이 아닙니다.', 'error');
+          }
+          e.target.value = '';
+        };
+        reader.readAsText(file);
+      });
+
+      document.getElementById('btn-reset-sample').addEventListener('click', () => {
+        openConfirmModal(
+          '샘플 데이터로 초기화할까요?',
+          '현재 저장된 로컬 목표·과목·할 일 기록이 기본 예시로 초기화됩니다.',
+          () => {
+            stopTimerInterval();
+            const keptUrl = state.firebaseUrl;
+            state = createSampleState();
+            state.firebaseUrl = keptUrl;
+            saveState();
+            renderAll();
+            showToast('샘플 데이터로 초기화되었습니다.');
+          }
+        );
+      });
+
+      // --- Boot ---
+      updateTimerUI();
+      renderAll();
+      startLiveLoops();
+
+      (async function initFirebase() {
+        const ok = await detectFirebaseEndpoint();
+        if (ok) {
+          await ensureDefaultGroupInFirebase(state.activeGroupCode);
+          await syncActiveGroupFromFirebase(true);
+        }
+      })();
+    })();
+  </script>
+</body>
+</html>
