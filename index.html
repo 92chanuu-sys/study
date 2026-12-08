@@ -1,8 +1,17 @@
+```html
 <!DOCTYPE html>
 <html lang="ko">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="스터디 트래커" />
+  <meta name="theme-color" content="#4f46e5" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='44' fill='%234f46e5'/%3E%3Cpath d='M52 60c0-6.6 5.4-12 12-12h64c6.6 0 12 5.4 12 12v76c0 4.4-3.6 8-8 8H60c-4.4 0-8-3.6-8-8V60zm22 18h44v10H74V78zm0 22h44v10H74v-10zm0 22h28v10H74v-10z' fill='%23ffffff'/%3E%3C/svg%3E" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='44' fill='%234f46e5'/%3E%3Cpath d='M52 60c0-6.6 5.4-12 12-12h64c6.6 0 12 5.4 12 12v76c0 4.4-3.6 8-8 8H60c-4.4 0-8-3.6-8-8V60zm22 18h44v10H74V78zm0 22h44v10H74v-10zm0 22h28v10H74v-10z' fill='%23ffffff'/%3E%3C/svg%3E" />
+  <link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22%EC%8A%A4%ED%84%B0%EB%94%94%20%ED%8A%B8%EB%9E%98%EC%BB%A4%22%2C%22short_name%22%3A%22%EC%8A%A4%ED%84%B0%EB%94%94%22%2C%22start_url%22%3A%22.%2F%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%23f8fafc%22%2C%22theme_color%22%3A%22%234f46e5%22%2C%22icons%22%3A%5B%7B%22src%22%3A%22data%3Aimage%2Fsvg%2Bxml%2C%253Csvg%2520xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%2520viewBox%3D%270%25200%2520192%2520192%27%253E%253Crect%2520width%3D%27192%27%2520height%3D%27192%27%2520rx%3D%2744%27%2520fill%3D%27%25234f46e5%27%2F%253E%253Cpath%2520d%3D%27M52%252060c0-6.6%25205.4-12%252012-12h64c6.6%25200%252012%25205.4%252012%252012v76c0%25204.4-3.6%25208-8%25208H60c-4.4%25200-8-3.6-8-8V60zm22%252018h44v10H74V78zm0%252022h44v10H74v-10zm0%252022h28v10H74v-10z%27%2520fill%3D%27%2523ffffff%27%2F%253E%253C%2Fsvg%253E%22%2C%22sizes%22%3A%22192x192%22%2C%22type%22%3A%22image%2Fsvg%2Bxml%22%2C%22purpose%22%3A%22any%20maskable%22%7D%5D%7D" />
   <title>스터디 트래커 — 목표별 진도 체크 & 실시간 공부 그룹</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
@@ -25,6 +34,8 @@
     body {
       font-family: 'Inter', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
       -webkit-font-smoothing: antialiased;
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: env(safe-area-inset-bottom);
     }
     .progress-bar-fill {
       transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
@@ -56,12 +67,12 @@
         </div>
         <div class="min-w-0">
           <h1 class="text-base sm:text-lg font-bold tracking-tight truncate">스터디 트래커</h1>
-          <p class="text-xs text-slate-500 dark:text-slate-400 hidden md:block">목표별 과목·단원 진도와 Firebase 실시간 공부 그룹</p>
+          <p class="text-xs text-slate-500 dark:text-slate-400 hidden md:block">목표별 과목·단원 진도와 Firebase 실시간 동기화</p>
         </div>
       </div>
 
       <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
-        <!-- Live Studying Status Pill (visible on mobile & desktop) -->
+        <!-- Live Studying Status Pill -->
         <button id="btn-header-live-toggle" type="button" title="공부 중 상태 전환"
           class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all">
           <span id="header-live-dot" class="w-2 h-2 rounded-full bg-slate-400 shrink-0"></span>
@@ -77,7 +88,7 @@
         <button id="btn-open-add-goal" type="button"
           class="inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] text-white text-xs sm:text-sm font-semibold shadow-sm transition-all">
           <i data-lucide="flag" class="w-4 h-4"></i>
-          <span class="hidden xs:inline sm:inline">목표 추가</span>
+          <span>목표 추가</span>
         </button>
       </div>
     </div>
@@ -167,7 +178,7 @@
       </button>
       <button type="button" data-tab="analytics"
         class="tab-btn whitespace-nowrap flex-1 sm:flex-initial px-4 py-2 rounded-lg text-sm font-semibold transition-all text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white">
-        통계 · 백업
+        통계 · 클라우드 동기화
       </button>
     </nav>
 
@@ -482,7 +493,7 @@
       </div>
     </section>
 
-    <!-- TAB 4: Analytics & Backup -->
+    <!-- TAB 4: Analytics & Auto Cloud Sync -->
     <section id="view-analytics" class="hidden space-y-5">
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
         <div class="lg:col-span-7 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm p-5">
@@ -502,26 +513,77 @@
         </div>
       </div>
 
-      <!-- Data Management Card -->
-      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm p-5">
-        <h2 class="text-base font-bold mb-1">데이터 백업 및 관리</h2>
-        <p class="text-xs text-slate-500 dark:text-slate-400 mb-4">목표·과목·단원 진도는 브라우저에 자동 저장되며, 공부 그룹은 Firebase Realtime Database에 실시간 동기화됩니다.</p>
-        <div class="flex flex-wrap items-center gap-2.5">
-          <button id="btn-export-json" type="button"
-            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs font-semibold hover:opacity-90 transition-opacity">
-            <i data-lucide="download" class="w-4 h-4"></i>
-            <span>JSON 백업 다운로드</span>
-          </button>
-          <label class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-semibold hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors cursor-pointer">
-            <i data-lucide="upload" class="w-4 h-4"></i>
-            <span>JSON 파일 불러오기</span>
-            <input id="input-import-json" type="file" accept=".json,application/json" class="hidden" />
-          </label>
-          <button id="btn-reset-sample" type="button"
-            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-rose-200 dark:border-rose-900/60 text-rose-600 dark:text-rose-400 text-xs font-semibold hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors">
-            <i data-lucide="refresh-cw" class="w-4 h-4"></i>
-            <span>샘플 데이터로 초기화</span>
-          </button>
+      <!-- Auto Cloud Sync Card (PC <-> Mobile) -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm p-5 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <div class="flex items-center gap-2">
+              <h2 class="text-base font-bold">기기 간 클라우드 자동 동기화</h2>
+              <span id="cloud-sync-badge" class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300">자동 저장 켜짐</span>
+            </div>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">목표·과목·단원·할 일이 변경될 때마다 Firebase에 자동 백업됩니다. 다른 기기(폰/PC)에서 같은 동기화 코드를 입력하면 그대로 이어서 쓸 수 있습니다.</p>
+          </div>
+          <span id="cloud-last-saved" class="text-[11px] text-slate-400 shrink-0">동기화 대기</span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
+          <!-- My Sync Code -->
+          <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70 space-y-2.5">
+            <p class="text-xs font-semibold text-slate-600 dark:text-slate-300">내 개인 동기화 코드</p>
+            <div class="flex items-center gap-2">
+              <code id="my-sync-code-display" class="flex-1 px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm font-bold tracking-wider text-indigo-600 dark:text-indigo-400 select-all">MY-XXXX</code>
+              <button id="btn-copy-sync-code" type="button"
+                class="px-3 py-2 rounded-lg bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs font-semibold hover:opacity-90 transition-opacity shrink-0">
+                복사
+              </button>
+            </div>
+            <div class="flex items-center gap-2 pt-1">
+              <button id="btn-cloud-push-now" type="button"
+                class="flex-1 py-1.5 px-3 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 text-xs font-semibold hover:bg-indigo-100 dark:hover:bg-indigo-900/50 transition-colors">
+                지금 클라우드 저장
+              </button>
+              <button id="btn-cloud-pull-now" type="button"
+                class="flex-1 py-1.5 px-3 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+                클라우드에서 가져오기
+              </button>
+            </div>
+          </div>
+
+          <!-- Connect Another Device -->
+          <form id="form-link-sync-code" class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70 space-y-2.5">
+            <label for="input-link-sync-code" class="block text-xs font-semibold text-slate-600 dark:text-slate-300">다른 기기 코드로 연결하기</label>
+            <div class="flex items-center gap-2">
+              <input id="input-link-sync-code" type="text" required placeholder="예: MY-7K4P9"
+                class="flex-1 px-3 py-2 rounded-lg text-sm uppercase bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              <button type="submit"
+                class="px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition-colors shrink-0">
+                연결
+              </button>
+            </div>
+            <p class="text-[11px] text-slate-400">기존 기기에서 복사한 코드를 입력하면 클라우드 데이터를 불러오고 이후부터 자동 동기화됩니다.</p>
+          </form>
+        </div>
+
+        <!-- Secondary Local JSON Backup -->
+        <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2.5">
+          <span class="text-xs text-slate-400">로컬 파일 백업 (선택)</span>
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="btn-export-json" type="button"
+              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-semibold hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors">
+              <i data-lucide="download" class="w-3.5 h-3.5"></i>
+              <span>JSON 다운로드</span>
+            </button>
+            <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-semibold hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors cursor-pointer">
+              <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+              <span>JSON 불러오기</span>
+              <input id="input-import-json" type="file" accept=".json,application/json" class="hidden" />
+            </label>
+            <button id="btn-reset-sample" type="button"
+              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-rose-200 dark:border-rose-900/60 text-rose-600 dark:text-rose-400 text-xs font-semibold hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors">
+              <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+              <span>초기화</span>
+            </button>
+          </div>
         </div>
       </div>
     </section>
@@ -748,11 +810,20 @@
         return prefix + '-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
       }
 
+      function generateSyncCode() {
+        const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+        let code = 'MY-';
+        for (let i = 0; i < 5; i++) code += chars[Math.floor(Math.random() * chars.length)];
+        return code;
+      }
+
       function createSampleState() {
         const myId = uid('user');
         return {
           darkMode: false,
           firebaseUrl: '',
+          syncCode: generateSyncCode(),
+          localUpdatedAt: Date.now(),
           myMemberId: myId,
           myNickname: '나',
           studyDateKey: getTodayKey(),
@@ -874,6 +945,7 @@
       let fbConnected = false;
       let fbErrorMsg = '';
       let fbPollInterval = null;
+      let cloudSaveTimer = null;
       let lastGroupOrderKey = '';
 
       // Charts
@@ -898,6 +970,7 @@
             const parsed = JSON.parse(raw);
             if (parsed && Array.isArray(parsed.goals)) {
               if (!parsed.myMemberId) parsed.myMemberId = uid('user');
+              if (!parsed.syncCode) parsed.syncCode = generateSyncCode();
               if (!parsed.myNickname) parsed.myNickname = '나';
               if (!Array.isArray(parsed.todayTasks)) parsed.todayTasks = [];
               if (!Array.isArray(parsed.joinedGroupCodes)) parsed.joinedGroupCodes = ['GONG-2026'];
@@ -917,11 +990,15 @@
         return createSampleState();
       }
 
-      function saveState() {
+      function saveState(skipCloudAutoPush) {
+        state.localUpdatedAt = Date.now();
         try {
           localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
         } catch (e) {
           // Ignore storage errors
+        }
+        if (!skipCloudAutoPush) {
+          scheduleCloudAutoSave();
         }
       }
 
@@ -932,6 +1009,37 @@
           .replace(/>/g, '&gt;')
           .replace(/"/g, '&quot;')
           .replace(/'/g, '&#39;');
+      }
+
+      function getAllAvailableSubjects() {
+        const list = [];
+        state.goals.forEach((g) => {
+          (g.subjects || []).forEach((s) => {
+            list.push({ goalId: g.id, goalName: g.name, subjectId: s.id, subjectName: s.name, label: `${g.name} · ${s.name}` });
+          });
+        });
+        return list;
+      }
+
+      // Fix #2: Reconcile myCurrentSubject & todayTasks whenever a goal or subject is deleted
+      function reconcileAfterGoalOrSubjectChange(deletedGoalName, deletedSubjectName) {
+        const available = getAllAvailableSubjects();
+        const stillExists = available.some((item) => item.subjectName === state.myCurrentSubject);
+        if (!stillExists) {
+          state.myCurrentSubject = available.length ? available[0].subjectName : '자율 학습';
+        }
+        if (deletedGoalName || deletedSubjectName) {
+          state.todayTasks.forEach((t) => {
+            if (!t.subjectLabel) return;
+            if (deletedGoalName && t.subjectLabel.startsWith(deletedGoalName + ' · ')) {
+              t.subjectLabel = '';
+            } else if (deletedSubjectName && t.subjectLabel.endsWith(' · ' + deletedSubjectName)) {
+              t.subjectLabel = '';
+            }
+          });
+        }
+        saveState();
+        pushMyStatusToAllGroups();
       }
 
       function getMyCurrentSeconds() {
@@ -1012,11 +1120,11 @@
             osc.stop(now + idx * 0.14 + 0.46);
           });
         } catch (e) {
-          // Audio playback unavailable
+          // Ignore audio errors
         }
       }
 
-      // --- Shared Modal Helpers (backdrop click + ESC key) ---
+      // --- Shared Modal Helpers ---
       function openModal(id) {
         const el = document.getElementById(id);
         if (!el) return;
@@ -1049,7 +1157,7 @@
         }
       });
 
-      // --- Firebase Realtime Database REST Sync ---
+      // --- Firebase Realtime Database Sync (Groups + Personal Cloud Sync) ---
       function normalizeFbUrl(url) {
         return String(url || '').trim().replace(/\/+$/, '');
       }
@@ -1058,14 +1166,24 @@
         const dot = document.getElementById('fb-status-dot');
         const txt = document.getElementById('fb-status-text');
         const sub = document.getElementById('fb-status-sub');
+        const syncBadge = document.getElementById('cloud-sync-badge');
+
         if (fbConnected) {
           dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse shrink-0';
-          txt.textContent = 'Firebase 실시간 연동됨 (5초 자동 동기화)';
+          txt.textContent = 'Firebase 실시간 연동됨 (그룹 + 개인 데이터 자동 동기화)';
           sub.textContent = state.firebaseUrl || 'study-8e05f';
+          if (syncBadge) {
+            syncBadge.textContent = '자동 동기화 연결됨';
+            syncBadge.className = 'px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300';
+          }
         } else if (fbErrorMsg) {
           dot.className = 'w-2.5 h-2.5 rounded-full bg-rose-500 shrink-0';
           txt.textContent = 'Firebase 연결 실패 (로컬 모드로 동작 중)';
           sub.textContent = fbErrorMsg;
+          if (syncBadge) {
+            syncBadge.textContent = '오프라인 (로컬 저장)';
+            syncBadge.className = 'px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400';
+          }
         } else {
           dot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400 shrink-0';
           txt.textContent = 'Firebase 연결 확인 중...';
@@ -1085,7 +1203,7 @@
               state.firebaseUrl = baseUrl;
               fbConnected = true;
               fbErrorMsg = '';
-              saveState();
+              saveState(true);
               updateFbStatusUI();
               return true;
             }
@@ -1097,13 +1215,107 @@
               return false;
             }
           } catch (err) {
-            // Try next region candidate
+            // Try next candidate
           }
         }
         fbConnected = false;
-        fbErrorMsg = 'DB URL에 연결할 수 없습니다. 우측 [DB 설정]에서 실제 Database URL을 확인해 주세요.';
+        fbErrorMsg = 'DB URL에 연결할 수 없습니다. [DB 설정]에서 실제 Database URL을 확인해 주세요.';
         updateFbStatusUI();
         return false;
+      }
+
+      // Fix #3: Personal Cloud Auto Sync (study_users/<syncCode>)
+      function buildPersonalCloudPayload() {
+        return {
+          syncCode: state.syncCode,
+          updatedAt: state.localUpdatedAt || Date.now(),
+          myMemberId: state.myMemberId,
+          myNickname: state.myNickname,
+          studyDateKey: state.studyDateKey,
+          myAccumulatedSeconds: getMyCurrentSeconds(),
+          myCurrentSubject: state.myCurrentSubject,
+          activeGoalId: state.activeGoalId,
+          activeGroupCode: state.activeGroupCode,
+          joinedGroupCodes: state.joinedGroupCodes,
+          goals: state.goals,
+          todayTasks: state.todayTasks,
+        };
+      }
+
+      function scheduleCloudAutoSave() {
+        if (!state.firebaseUrl || !state.syncCode) return;
+        if (cloudSaveTimer) clearTimeout(cloudSaveTimer);
+        cloudSaveTimer = setTimeout(() => {
+          pushPersonalStateToCloud(true);
+        }, 1200);
+      }
+
+      async function pushPersonalStateToCloud(silent) {
+        if (!state.firebaseUrl || !state.syncCode) return false;
+        try {
+          const res = await fetch(`${state.firebaseUrl}/study_users/${encodeURIComponent(state.syncCode)}.json`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(buildPersonalCloudPayload()),
+          });
+          if (!res.ok) {
+            if (!silent) showToast('클라우드 저장 실패 (Firebase 규칙에서 study_users 권한 확인 필요)', 'error');
+            return false;
+          }
+          const el = document.getElementById('cloud-last-saved');
+          if (el) el.textContent = '최근 자동 저장 ' + new Date().toTimeString().slice(0, 8);
+          if (!silent) showToast('클라우드에 학습 데이터를 저장했습니다.', 'success');
+          return true;
+        } catch (err) {
+          if (!silent) showToast('네트워크 오류로 클라우드 저장에 실패했습니다.', 'error');
+          return false;
+        }
+      }
+
+      async function pullPersonalStateFromCloud(codeToPull, forceOverwrite, silent) {
+        const code = (codeToPull || state.syncCode || '').trim().toUpperCase();
+        if (!state.firebaseUrl || !code) return false;
+        try {
+          const res = await fetch(`${state.firebaseUrl}/study_users/${encodeURIComponent(code)}.json`);
+          if (!res.ok) {
+            if (!silent) showToast('클라우드 불러오기 실패 (DB 권한을 확인해 주세요)', 'error');
+            return false;
+          }
+          const remote = await res.json();
+          if (!remote) {
+            if (!silent && forceOverwrite) showToast(`동기화 코드 "${code}"로 저장된 데이터가 없습니다.`, 'error');
+            return false;
+          }
+          const remoteUpdated = Number(remote.updatedAt) || 0;
+          const localUpdated = Number(state.localUpdatedAt) || 0;
+          if (forceOverwrite || remoteUpdated > localUpdated) {
+            state.syncCode = code;
+            state.localUpdatedAt = remoteUpdated || Date.now();
+            if (remote.myMemberId) state.myMemberId = remote.myMemberId;
+            if (remote.myNickname) state.myNickname = remote.myNickname;
+            if (Array.isArray(remote.goals)) state.goals = remote.goals;
+            if (Array.isArray(remote.todayTasks)) state.todayTasks = remote.todayTasks;
+            if (Array.isArray(remote.joinedGroupCodes)) state.joinedGroupCodes = remote.joinedGroupCodes;
+            if (remote.activeGoalId !== undefined) state.activeGoalId = remote.activeGoalId;
+            if (remote.activeGroupCode !== undefined) state.activeGroupCode = remote.activeGroupCode;
+            if (remote.myCurrentSubject) state.myCurrentSubject = remote.myCurrentSubject;
+            if (remote.studyDateKey === getTodayKey() && typeof remote.myAccumulatedSeconds === 'number') {
+              if (!state.isStudyingLive) {
+                state.myAccumulatedSeconds = Math.max(state.myAccumulatedSeconds || 0, remote.myAccumulatedSeconds);
+              }
+            }
+            saveState(true);
+            renderAll();
+            const el = document.getElementById('cloud-last-saved');
+            if (el) el.textContent = '클라우드 불러옴 ' + new Date().toTimeString().slice(0, 8);
+            if (!silent) showToast('클라우드에서 최신 데이터를 동기화했습니다!', 'success');
+            return true;
+          }
+          return false;
+        } catch (err) {
+          if (!silent) showToast('네트워크 오류로 데이터를 불러오지 못했습니다.', 'error');
+          return false;
+        }
       }
 
       function buildMyMemberPayload() {
@@ -1111,7 +1323,7 @@
           id: state.myMemberId,
           name: state.myNickname || '나',
           studying: Boolean(state.isStudyingLive),
-          currentSubject: state.myCurrentSubject || '집중 학습',
+          currentSubject: state.myCurrentSubject || '자율 학습',
           accumulatedSeconds: Number(state.myAccumulatedSeconds) || 0,
           startedAt: state.isStudyingLive ? state.myStartedAt : null,
           dateKey: getTodayKey(),
@@ -1121,7 +1333,6 @@
 
       async function pushMyStatusToAllGroups() {
         const payload = buildMyMemberPayload();
-        // Always update local cache immediately
         state.joinedGroupCodes.forEach((code) => {
           if (!state.groupsCache[code]) {
             state.groupsCache[code] = { code, name: code, description: '', members: {} };
@@ -1130,7 +1341,7 @@
           const prevCheers = (state.groupsCache[code].members[state.myMemberId] && state.groupsCache[code].members[state.myMemberId].cheers) || 0;
           state.groupsCache[code].members[state.myMemberId] = { ...payload, cheers: prevCheers };
         });
-        saveState();
+        saveState(true);
 
         if (!state.firebaseUrl) return;
         for (const code of state.joinedGroupCodes) {
@@ -1179,7 +1390,7 @@
             await pushMyStatusToAllGroups();
           }
         } catch (err) {
-          // Handled by poll status
+          // Ignore
         }
       }
 
@@ -1203,7 +1414,6 @@
 
           if (data) {
             const membersObj = data.members && typeof data.members === 'object' ? data.members : {};
-            // Reset stale members from previous days cleanly in view
             const todayKey = getTodayKey();
             Object.keys(membersObj).forEach((k) => {
               const m = membersObj[k];
@@ -1219,11 +1429,10 @@
               description: data.description || '',
               members: membersObj,
             };
-            // Ensure I exist in this group on Firebase
             if (!membersObj[state.myMemberId]) {
               await pushMyStatusToAllGroups();
             }
-            saveState();
+            saveState(true);
             const nowStr = new Date().toTimeString().slice(0, 8);
             const syncEl = document.getElementById('group-last-sync');
             if (syncEl) syncEl.textContent = '최근 동기화 ' + nowStr;
@@ -1583,6 +1792,7 @@
             const secs = getMemberCurrentSeconds(m);
             const rankColors = ['bg-amber-100 text-amber-700 dark:bg-amber-950/70 dark:text-amber-300', 'bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200', 'bg-orange-100 text-orange-700 dark:bg-orange-950/70 dark:text-orange-300'];
             const rankClass = rankColors[idx] || 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400';
+            const displaySub = isMe ? (state.myCurrentSubject || '자율 학습') : (m.currentSubject || '자율 학습');
             return `
               <li class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl border ${isMe ? 'border-indigo-200 dark:border-indigo-800/80 bg-indigo-50/40 dark:bg-indigo-950/20' : 'border-slate-100 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40'}">
                 <div class="flex items-center gap-3 min-w-0">
@@ -1602,7 +1812,7 @@
                       </span>
                     </div>
                     <p class="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">
-                      ${m.studying ? '📖 ' + escapeHtml(m.currentSubject || '집중 학습 중') : '최근 학습: ' + escapeHtml(m.currentSubject || '-')}
+                      ${m.studying ? '📖 ' + escapeHtml(displaySub) : '최근 학습: ' + escapeHtml(displaySub)}
                     </p>
                   </div>
                 </div>
@@ -1627,17 +1837,14 @@
         if (document.activeElement !== nickInput) nickInput.value = state.myNickname;
 
         const mySubSel = document.getElementById('my-subject-select');
-        const allSubjects = [];
-        state.goals.forEach((g) => {
-          g.subjects.forEach((s) => allSubjects.push({ label: `${g.name} · ${s.name}`, value: s.name }));
-        });
+        const allSubjects = getAllAvailableSubjects();
         mySubSel.innerHTML = (allSubjects.length
-          ? allSubjects.map((o) => `<option value="${escapeHtml(o.value)}">${escapeHtml(o.label)}</option>`).join('')
-          : '<option value="집중 학습">집중 학습</option>');
-        if (allSubjects.some((o) => o.value === state.myCurrentSubject)) {
+          ? allSubjects.map((o) => `<option value="${escapeHtml(o.subjectName)}">${escapeHtml(o.label)}</option>`).join('')
+          : '<option value="자율 학습">자율 학습</option>');
+        if (allSubjects.some((o) => o.subjectName === state.myCurrentSubject)) {
           mySubSel.value = state.myCurrentSubject;
-        } else if (allSubjects.length) {
-          state.myCurrentSubject = allSubjects[0].value;
+        } else {
+          state.myCurrentSubject = allSubjects.length ? allSubjects[0].subjectName : '자율 학습';
           mySubSel.value = state.myCurrentSubject;
         }
 
@@ -1670,11 +1877,8 @@
         const sel = document.getElementById('task-subject-select');
         const prevVal = sel.value;
         const options = ['<option value="">과목 연결 (선택)</option>'];
-        state.goals.forEach((g) => {
-          g.subjects.forEach((s) => {
-            const label = `${g.name} · ${s.name}`;
-            options.push(`<option value="${escapeHtml(label)}">${escapeHtml(label)}</option>`);
-          });
+        getAllAvailableSubjects().forEach((item) => {
+          options.push(`<option value="${escapeHtml(item.label)}">${escapeHtml(item.label)}</option>`);
         });
         sel.innerHTML = options.join('');
         sel.value = prevVal;
@@ -1711,6 +1915,7 @@
       }
 
       function renderCharts() {
+        document.getElementById('my-sync-code-display').textContent = state.syncCode || 'MY-SYNC';
         if (activeTab !== 'analytics') return;
         const isDark = state.darkMode;
         const textColor = isDark ? '#cbd5e1' : '#475569';
@@ -1811,7 +2016,6 @@
           state.myAccumulatedSeconds = getMyCurrentSeconds();
           state.myStartedAt = null;
           state.isStudyingLive = false;
-          // Keep Pomodoro timer in sync if stopped from Header or Group tab
           if (!fromTimer && timerRunning && !timerModeLabel.includes('휴식')) {
             stopTimerInterval();
             updateTimerUI();
@@ -1841,7 +2045,6 @@
             const orderKey = sorted.map((m) => m.id).join(',');
 
             if (orderKey !== lastGroupOrderKey) {
-              // Rank changed! Re-render leaderboard cleanly
               renderGroups();
             } else {
               members.forEach((m) => {
@@ -1924,11 +2127,12 @@
         if (!goal) return;
         openConfirmModal(
           `"${goal.name}" 목표를 삭제할까요?`,
-          '이 목표에 포함된 모든 시험 과목과 단원 기록이 삭제됩니다.',
+          '이 목표에 포함된 모든 시험 과목과 단원 기록이 삭제되며, 공부 그룹의 과목 선택에서도 자동 정리됩니다.',
           () => {
+            const deletedName = goal.name;
             state.goals = state.goals.filter((g) => g.id !== goal.id);
             state.activeGoalId = state.goals.length ? state.goals[0].id : '';
-            saveState();
+            reconcileAfterGoalOrSubjectChange(deletedName, null);
             renderAll();
             showToast('목표가 삭제되었습니다.');
           }
@@ -2003,10 +2207,11 @@
         } else if (action === 'delete-subject') {
           openConfirmModal(
             `"${sub.name}" 과목을 삭제할까요?`,
-            '이 과목의 모든 세부 단원 진도가 삭제됩니다.',
+            '이 과목의 모든 세부 단원 진도가 삭제되며, 공부 그룹에서도 자동 정리됩니다.',
             () => {
+              const deletedSubName = sub.name;
               goal.subjects = goal.subjects.filter((s) => s.id !== sub.id);
-              saveState();
+              reconcileAfterGoalOrSubjectChange(null, deletedSubName);
               renderAll();
               showToast('과목이 삭제되었습니다.');
             }
@@ -2109,7 +2314,10 @@
 
         if (editId) {
           const sub = goal.subjects.find((s) => s.id === editId);
-          if (sub) sub.name = name;
+          if (sub) {
+            if (state.myCurrentSubject === sub.name) state.myCurrentSubject = name;
+            sub.name = name;
+          }
           showToast('과목명이 수정되었습니다.');
         } else {
           const lines = document.getElementById('subject-manual-chapters').value
@@ -2121,6 +2329,7 @@
           showToast(`"${name}" 과목이 추가되었습니다.`, 'success');
         }
         saveState();
+        pushMyStatusToAllGroups();
         closeModal('modal-subject');
         renderAll();
       });
@@ -2146,12 +2355,13 @@
         const url = normalizeFbUrl(document.getElementById('fb-url-input').value);
         if (!url) return;
         state.firebaseUrl = url;
-        saveState();
+        saveState(true);
         closeModal('modal-fb-settings');
         const ok = await detectFirebaseEndpoint();
         if (ok) {
           await ensureDefaultGroupInFirebase(state.activeGroupCode);
           await syncActiveGroupFromFirebase(true);
+          await pushPersonalStateToCloud(true);
           showToast('Firebase 데이터베이스에 연결되었습니다!', 'success');
         } else {
           showToast('연결에 실패했습니다. URL 또는 보안 규칙을 확인하세요.', 'error');
@@ -2232,6 +2442,7 @@
           };
           if (!state.joinedGroupCodes.includes(code)) state.joinedGroupCodes.unshift(code);
           state.activeGroupCode = code;
+          saveState();
           await pushMyStatusToAllGroups();
           closeModal('modal-join-group');
           renderAll();
@@ -2251,7 +2462,17 @@
         syncActiveGroupFromFirebase(true);
       });
 
-      function fallbackCopy(text) {
+      function copyToClipboard(text, successMsg) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(() => {
+            showToast(successMsg, 'success');
+          }).catch(() => fallbackCopy(text, successMsg));
+        } else {
+          fallbackCopy(text, successMsg);
+        }
+      }
+
+      function fallbackCopy(text, successMsg) {
         const ta = document.createElement('textarea');
         ta.value = text;
         ta.style.position = 'fixed';
@@ -2260,9 +2481,9 @@
         ta.select();
         try {
           document.execCommand('copy');
-          showToast('초대코드가 복사되었습니다!', 'success');
+          showToast(successMsg, 'success');
         } catch (e) {
-          showToast('초대코드: ' + text);
+          showToast(text);
         }
         ta.remove();
       }
@@ -2270,14 +2491,7 @@
       document.getElementById('btn-copy-invite').addEventListener('click', () => {
         const grp = getActiveGroup();
         if (!grp) return;
-        const text = grp.code;
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(text).then(() => {
-            showToast(`초대코드(${text})가 복사되었습니다!`, 'success');
-          }).catch(() => fallbackCopy(text));
-        } else {
-          fallbackCopy(text);
-        }
+        copyToClipboard(grp.code, `초대코드(${grp.code})가 복사되었습니다!`);
       });
 
       document.getElementById('btn-leave-group').addEventListener('click', () => {
@@ -2299,7 +2513,7 @@
                   method: 'DELETE',
                 });
               } catch (err) {
-                // Ignore network error on leave
+                // Ignore
               }
             }
             showToast('그룹에서 나갔습니다.');
@@ -2311,7 +2525,6 @@
         setMyLiveStudying(!state.isStudyingLive, false);
       });
 
-      // Update nickname on change/blur (avoids heavy re-render on every keystroke)
       document.getElementById('my-nickname-input').addEventListener('change', (e) => {
         state.myNickname = e.target.value.trim() || '나';
         saveState();
@@ -2337,7 +2550,7 @@
         if (!member) return;
         const nextCheers = (Number(member.cheers) || 0) + 1;
         member.cheers = nextCheers;
-        saveState();
+        saveState(true);
         renderGroups();
         showToast(`${member.name || '멤버'} 님에게 응원을 보냈습니다! 👏`);
 
@@ -2351,6 +2564,31 @@
           } catch (err) {
             // Keep optimistic UI
           }
+        }
+      });
+
+      // --- Cloud Sync Controls (Analytics Tab) ---
+      document.getElementById('btn-copy-sync-code').addEventListener('click', () => {
+        copyToClipboard(state.syncCode, `동기화 코드(${state.syncCode})가 복사되었습니다!`);
+      });
+
+      document.getElementById('btn-cloud-push-now').addEventListener('click', () => {
+        pushPersonalStateToCloud(false);
+      });
+
+      document.getElementById('btn-cloud-pull-now').addEventListener('click', () => {
+        pullPersonalStateFromCloud(state.syncCode, true, false);
+      });
+
+      document.getElementById('form-link-sync-code').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const input = document.getElementById('input-link-sync-code');
+        const code = input.value.trim().toUpperCase();
+        if (!code) return;
+        const ok = await pullPersonalStateFromCloud(code, true, false);
+        if (ok) {
+          input.value = '';
+          await syncActiveGroupFromFirebase(true);
         }
       });
 
@@ -2513,7 +2751,7 @@
               isStudyingLive: false,
               myStartedAt: null,
             };
-            saveState();
+            reconcileAfterGoalOrSubjectChange(null, null);
             renderAll();
             showToast('백업 데이터를 불러왔습니다.', 'success');
           } catch (err) {
@@ -2527,13 +2765,16 @@
       document.getElementById('btn-reset-sample').addEventListener('click', () => {
         openConfirmModal(
           '샘플 데이터로 초기화할까요?',
-          '현재 저장된 로컬 목표·과목·할 일 기록이 기본 예시로 초기화됩니다.',
+          '현재 저장된 목표·과목·할 일 기록이 기본 예시로 초기화됩니다.',
           () => {
             stopTimerInterval();
             const keptUrl = state.firebaseUrl;
+            const keptSync = state.syncCode;
             state = createSampleState();
             state.firebaseUrl = keptUrl;
+            state.syncCode = keptSync;
             saveState();
+            pushMyStatusToAllGroups();
             renderAll();
             showToast('샘플 데이터로 초기화되었습니다.');
           }
@@ -2548,6 +2789,9 @@
       (async function initFirebase() {
         const ok = await detectFirebaseEndpoint();
         if (ok) {
+          // Pull newer cloud data if available, otherwise push local snapshot
+          const pulled = await pullPersonalStateFromCloud(state.syncCode, false, true);
+          if (!pulled) await pushPersonalStateToCloud(true);
           await ensureDefaultGroupInFirebase(state.activeGroupCode);
           await syncActiveGroupFromFirebase(true);
         }
@@ -2556,3 +2800,4 @@
   </script>
 </body>
 </html>
+```
