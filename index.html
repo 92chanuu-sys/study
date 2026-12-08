@@ -10,7 +10,7 @@
   <meta name="theme-color" content="#4f46e5" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='44' fill='%234f46e5'/%3E%3Cpath d='M52 60c0-6.6 5.4-12 12-12h64c6.6 0 12 5.4 12 12v76c0 4.4-3.6 8-8 8H60c-4.4 0-8-3.6-8-8V60zm22 18h44v10H74V78zm0 22h44v10H74v-10zm0 22h28v10H74v-10z' fill='%23ffffff'/%3E%3C/svg%3E" />
   <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='44' fill='%234f46e5'/%3E%3Cpath d='M52 60c0-6.6 5.4-12 12-12h64c6.6 0 12 5.4 12 12v76c0 4.4-3.6 8-8 8H60c-4.4 0-8-3.6-8-8V60zm22 18h44v10H74V78zm0 22h44v10H74v-10zm0 22h28v10H74v-10z' fill='%23ffffff'/%3E%3C/svg%3E" />
-  <link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22%EC%8A%A4%ED%84%B0%EB%94%94%20%ED%8A%B8%EB%9E%98%EC%BB%A4%22%2C%22short_name%22%3A%22%EC%8A%A4%ED%84%B0%EB%94%94%22%2C%22start_url%22%3A%22.%2F%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%23f8fafc%22%2C%22theme_color%22%3A%22%234f46e5%22%2C%22icons%22%3A%5B%7B%22src%22%3A%22data%3Aimage%2Fsvg%2Bxml%2C%253Csvg%2520xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%2520viewBox%3D%270%25200%2520192%2520192%27%253E%253Crect%2520width%3D%27192%27%2520height%3D%27192%27%2520rx%3D%2744%27%2520fill%3D%27%25234f46e5%27%2F%253E%253Cpath%2520d%3D%27M52%252060c0-6.6%25205.4-12%252012-12h64c6.6%25200%252012%25205.4%252012%252012v76c0%25204.4-3.6%25208-8%25208H60c-4.4%25200-8-3.6-8-8V60zm22%252018h44v10H74V78zm0%252022h44v10H74v-10zm0%252022h28v10H74v-10z%27%2520fill%3D%27%2523ffffff%27%2F%253E%253C%2Fsvg%253E%22%2C%22sizes%22%3A%22192x192%22%2C%22type%22%3A%22image%2Fsvg%2Bxml%22%2C%22purpose%22%3A%22any%20maskable%22%7D%5D%7D" />
+  <link id="app-manifest-link" rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22%EC%8A%A4%ED%84%B0%EB%94%94%20%ED%8A%B8%EB%9E%98%EC%BB%A4%22%2C%22short_name%22%3A%22%EC%8A%A4%ED%84%B0%EB%94%94%22%2C%22start_url%22%3A%22.%2F%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%23f8fafc%22%2C%22theme_color%22%3A%22%234f46e5%22%2C%22icons%22%3A%5B%7B%22src%22%3A%22data%3Aimage%2Fsvg%2Bxml%2C%253Csvg%2520xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%2520viewBox%3D%270%25200%2520192%2520192%27%253E%253Crect%2520width%3D%27192%27%2520height%3D%27192%27%2520rx%3D%2744%27%2520fill%3D%27%25234f46e5%27%2F%253E%253Cpath%2520d%3D%27M52%252060c0-6.6%25205.4-12%252012-12h64c6.6%25200%252012%25205.4%252012%252012v76c0%25204.4-3.6%25208-8%25208H60c-4.4%25200-8-3.6-8-8V60zm22%252018h44v10H74V78zm0%252022h44v10H74v-10zm0%252022h28v10H74v-10z%27%2520fill%3D%27%2523ffffff%27%2F%253E%253C%2Fsvg%253E%22%2C%22sizes%22%3A%22192x192%22%2C%22type%22%3A%22image%2Fsvg%2Bxml%22%2C%22purpose%22%3A%22any%20maskable%22%7D%5D%7D" />
   <title>스터디 트래커 — 목표별 진도 체크 & 실시간 공부 그룹</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
@@ -59,35 +59,39 @@
 
   <!-- Top Navigation Header -->
   <header class="sticky top-0 z-30 bg-white/90 dark:bg-slate-900/90 backdrop-blur border-b border-slate-200 dark:border-slate-800">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-3">
-      <div class="flex items-center gap-2.5 min-w-0">
-        <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-sm">
-          <i data-lucide="book-open-check" class="w-5 h-5"></i>
+    <div class="max-w-6xl mx-auto px-3 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-1.5 sm:gap-3">
+      <div class="flex items-center gap-2 sm:gap-2.5 min-w-0">
+        <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+          <i data-lucide="book-open-check" class="w-4 h-4 sm:w-5 sm:h-5"></i>
         </div>
         <div class="min-w-0">
-          <h1 class="text-base sm:text-lg font-bold tracking-tight truncate">스터디 트래커</h1>
+          <div class="flex items-center gap-1.5">
+            <h1 class="text-sm sm:text-lg font-bold tracking-tight whitespace-nowrap">스터디 트래커</h1>
+            <span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-indigo-50 dark:bg-indigo-950/70 text-indigo-600 dark:text-indigo-400 shrink-0">v1.4.1</span>
+          </div>
           <p class="text-xs text-slate-500 dark:text-slate-400 hidden md:block">목표별 과목·단원 진도와 Firebase 실시간 동기화</p>
         </div>
       </div>
 
-      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+      <div class="flex items-center gap-1 sm:gap-2 shrink-0">
         <!-- Live Studying Status Pill -->
         <button id="btn-header-live-toggle" type="button" title="공부 중 상태 전환"
-          class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all">
+          class="inline-flex items-center gap-1 px-2 sm:px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-semibold border transition-all whitespace-nowrap">
           <span id="header-live-dot" class="w-2 h-2 rounded-full bg-slate-400 shrink-0"></span>
-          <span id="header-live-text" class="tabular-nums">공부 시작</span>
+          <span id="header-live-text" class="tabular-nums">시작</span>
         </button>
 
         <button id="btn-theme-toggle" type="button" title="다크 모드 전환"
-          class="p-2 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
-          <i data-lucide="moon" class="w-5 h-5 dark:hidden"></i>
-          <i data-lucide="sun" class="w-5 h-5 hidden dark:block"></i>
+          class="p-1.5 sm:p-2 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors shrink-0">
+          <i data-lucide="moon" class="w-4 h-4 sm:w-5 sm:h-5 dark:hidden"></i>
+          <i data-lucide="sun" class="w-4 h-4 sm:w-5 sm:h-5 hidden dark:block"></i>
         </button>
 
         <button id="btn-open-add-goal" type="button"
-          class="inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] text-white text-xs sm:text-sm font-semibold shadow-sm transition-all">
-          <i data-lucide="flag" class="w-4 h-4"></i>
-          <span>목표 추가</span>
+          class="inline-flex items-center gap-1 px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] text-white text-xs sm:text-sm font-semibold shadow-sm transition-all whitespace-nowrap shrink-0">
+          <i data-lucide="flag" class="w-3.5 h-3.5 sm:w-4 sm:h-4"></i>
+          <span class="sm:hidden">목표</span>
+          <span class="hidden sm:inline">목표 추가</span>
         </button>
       </div>
     </div>
@@ -563,29 +567,12 @@
           </form>
         </div>
 
-        <!-- Secondary Local JSON Backup -->
-        <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2.5">
-          <span class="text-xs text-slate-400">로컬 파일 백업 (선택)</span>
-          <div class="flex flex-wrap items-center gap-2">
-            <button id="btn-export-json" type="button"
-              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-semibold hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors">
-              <i data-lucide="download" class="w-3.5 h-3.5"></i>
-              <span>JSON 다운로드</span>
-            </button>
-            <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-semibold hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors cursor-pointer">
-              <i data-lucide="upload" class="w-3.5 h-3.5"></i>
-              <span>JSON 불러오기</span>
-              <input id="input-import-json" type="file" accept=".json,application/json" class="hidden" />
-            </label>
-            <button id="btn-reset-sample" type="button"
-              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-rose-200 dark:border-rose-900/60 text-rose-600 dark:text-rose-400 text-xs font-semibold hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors">
-              <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
-              <span>초기화</span>
-            </button>
-          </div>
-        </div>
+
       </div>
     </section>
+    <footer class="pt-4 pb-6 text-center text-[11px] text-slate-400 dark:text-slate-500">
+      스터디 트래커 <span class="font-semibold text-slate-500 dark:text-slate-400">v1.4.1</span> · Firebase Realtime Database 자동 동기화
+    </footer>
   </main>
 
   <!-- Modal 1: Add / Edit Goal -->
@@ -795,14 +782,21 @@
         sky:     { bg: 'bg-sky-500',     soft: 'bg-sky-50 dark:bg-sky-950/50',        text: 'text-sky-600 dark:text-sky-400',        border: 'border-sky-500', hex: '#0ea5e9' },
       };
 
+      function formatLocalDate(d) {
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${y}-${m}-${day}`;
+      }
+
       function getTodayKey() {
-        return new Date().toISOString().split('T')[0];
+        return formatLocalDate(new Date());
       }
 
       function getFutureDate(days) {
         const d = new Date();
         d.setDate(d.getDate() + days);
-        return d.toISOString().split('T')[0];
+        return formatLocalDate(d);
       }
 
       function uid(prefix) {
@@ -816,8 +810,22 @@
         return code;
       }
 
+      function getOrCreateDeviceId() {
+        const DEVICE_KEY = 'study_tracker_device_id_v1';
+        try {
+          let id = localStorage.getItem(DEVICE_KEY);
+          if (!id) {
+            id = uid('user');
+            localStorage.setItem(DEVICE_KEY, id);
+          }
+          return id;
+        } catch (e) {
+          return uid('user');
+        }
+      }
+
       function createSampleState() {
-        const myId = uid('user');
+        const myId = getOrCreateDeviceId();
         return {
           darkMode: false,
           firebaseUrl: '',
@@ -1416,7 +1424,14 @@
             const todayKey = getTodayKey();
             Object.keys(membersObj).forEach((k) => {
               const m = membersObj[k];
-              if (m && m.dateKey && m.dateKey !== todayKey) {
+              if (!m) { delete membersObj[k]; return; }
+              // Clean up old ghost duplicate default-'나' entries with 0 study time
+              if (k !== state.myMemberId && m.name === '나' && !m.studying && (Number(m.accumulatedSeconds) || 0) === 0) {
+                delete membersObj[k];
+                fetch(`${state.firebaseUrl}/study_groups/${encodeURIComponent(code)}/members/${encodeURIComponent(k)}.json`, { method: 'DELETE' }).catch(() => {});
+                return;
+              }
+              if (m.dateKey && m.dateKey !== todayKey) {
                 m.accumulatedSeconds = 0;
                 m.startedAt = null;
                 m.studying = false;
@@ -1515,11 +1530,11 @@
         const text = document.getElementById('header-live-text');
         const mySecs = getMyCurrentSeconds();
         if (state.isStudyingLive) {
-          btn.className = 'inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold border border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 transition-all';
+          btn.className = 'inline-flex items-center gap-1 px-2 sm:px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-semibold border border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 transition-all whitespace-nowrap';
           dot.className = 'w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0';
           text.textContent = formatHMS(mySecs);
         } else {
-          btn.className = 'inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition-all';
+          btn.className = 'inline-flex items-center gap-1 px-2 sm:px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-semibold border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition-all whitespace-nowrap';
           dot.className = 'w-2 h-2 rounded-full bg-slate-400 shrink-0';
           text.textContent = '공부 시작';
         }
@@ -1821,11 +1836,19 @@
                     <p data-live-member-time="${escapeHtml(m.id)}" class="text-sm font-bold tabular-nums ${m.studying ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-700 dark:text-slate-200'}">${formatHMS(secs)}</p>
                     <p class="text-[10px] text-slate-400">오늘 공부 시간</p>
                   </div>
-                  <button type="button" data-action="cheer-member" data-member-id="${escapeHtml(m.id)}" title="응원 보내기"
-                    class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:border-amber-400 text-xs font-semibold text-slate-600 dark:text-slate-300 transition-colors">
-                    <span>👏</span>
-                    <span>${m.cheers || 0}</span>
-                  </button>
+                  <div class="flex items-center gap-1">
+                    <button type="button" data-action="cheer-member" data-member-id="${escapeHtml(m.id)}" title="응원 보내기"
+                      class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:border-amber-400 text-xs font-semibold text-slate-600 dark:text-slate-300 transition-colors">
+                      <span>👏</span>
+                      <span>${m.cheers || 0}</span>
+                    </button>
+                    ${!isMe ? `
+                      <button type="button" data-action="remove-group-member" data-member-id="${escapeHtml(m.id)}" title="멤버 삭제"
+                        class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                      </button>
+                    ` : ''}
+                  </div>
                 </div>
               </li>
             `;
@@ -2540,29 +2563,49 @@
       });
 
       document.getElementById('group-members-list').addEventListener('click', async (e) => {
-        const btn = e.target.closest('button[data-action="cheer-member"]');
+        const btn = e.target.closest('button[data-action]');
         if (!btn) return;
         const grp = getActiveGroup();
         if (!grp || !grp.members) return;
+        const action = btn.dataset.action;
         const memberId = btn.dataset.memberId;
         const member = grp.members[memberId];
         if (!member) return;
-        const nextCheers = (Number(member.cheers) || 0) + 1;
-        member.cheers = nextCheers;
-        saveState(true);
-        renderGroups();
-        showToast(`${member.name || '멤버'} 님에게 응원을 보냈습니다! 👏`);
 
-        if (state.firebaseUrl) {
-          try {
-            await fetch(`${state.firebaseUrl}/study_groups/${encodeURIComponent(grp.code)}/members/${encodeURIComponent(memberId)}.json`, {
-              method: 'PATCH',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ cheers: nextCheers }),
-            });
-          } catch (err) {
-            // Keep optimistic UI
+        if (action === 'cheer-member') {
+          const nextCheers = (Number(member.cheers) || 0) + 1;
+          member.cheers = nextCheers;
+          saveState(true);
+          renderGroups();
+          showToast(`${member.name || '멤버'} 님에게 응원을 보냈습니다! 👏`);
+
+          if (state.firebaseUrl) {
+            try {
+              await fetch(`${state.firebaseUrl}/study_groups/${encodeURIComponent(grp.code)}/members/${encodeURIComponent(memberId)}.json`, {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ cheers: nextCheers }),
+              });
+            } catch (err) {
+              // Keep optimistic UI
+            }
           }
+        } else if (action === 'remove-group-member') {
+          const mName = member.name || '멤버';
+          delete grp.members[memberId];
+          saveState(true);
+          renderLiveHeaderPill();
+          renderGroups();
+          if (state.firebaseUrl) {
+            try {
+              await fetch(`${state.firebaseUrl}/study_groups/${encodeURIComponent(grp.code)}/members/${encodeURIComponent(memberId)}.json`, {
+                method: 'DELETE',
+              });
+            } catch (err) {
+              // Ignore
+            }
+          }
+          showToast(`"${mName}" 항목을 그룹에서 정리했습니다.`);
         }
       });
 
@@ -2722,62 +2765,36 @@
         document.getElementById('label-sound').textContent = soundEnabled ? '알림음 켜짐' : '음소거';
       });
 
-      // --- Export / Import / Reset ---
-      document.getElementById('btn-export-json').addEventListener('click', () => {
-        const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = 'study_progress_backup_' + getTodayKey() + '.json';
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        URL.revokeObjectURL(url);
-        showToast('백업 파일이 다운로드되었습니다.', 'success');
-      });
+      // --- Dynamic PWA Manifest (Android Chrome standalone fix) & App Resume Sync ---
+      (function setupDynamicManifest() {
+        try {
+          if (!window.location.protocol.startsWith('http')) return;
+          const link = document.getElementById('app-manifest-link');
+          if (!link) return;
+          const iconSvg = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='44' fill='%234f46e5'/%3E%3Cpath d='M52 60c0-6.6 5.4-12 12-12h64c6.6 0 12 5.4 12 12v76c0 4.4-3.6 8-8 8H60c-4.4 0-8-3.6-8-8V60zm22 18h44v10H74V78zm0 22h44v10H74v-10zm0 22h28v10H74v-10z' fill='%23ffffff'/%3E%3C/svg%3E";
+          const startUrl = window.location.origin + window.location.pathname;
+          const manifestObj = {
+            name: '스터디 트래커',
+            short_name: '스터디',
+            start_url: startUrl,
+            scope: startUrl.replace(/[^/]*$/, ''),
+            display: 'standalone',
+            background_color: '#f8fafc',
+            theme_color: '#4f46e5',
+            icons: [{ src: iconSvg, sizes: '192x192', type: 'image/svg+xml', purpose: 'any maskable' }],
+          };
+          const blob = new Blob([JSON.stringify(manifestObj)], { type: 'application/manifest+json' });
+          link.setAttribute('href', URL.createObjectURL(blob));
+        } catch (e) {
+          // Fallback to inline data URI manifest
+        }
+      })();
 
-      document.getElementById('input-import-json').addEventListener('change', (e) => {
-        const file = e.target.files[0];
-        if (!file) return;
-        const reader = new FileReader();
-        reader.onload = () => {
-          try {
-            const parsed = JSON.parse(reader.result);
-            if (!parsed || !Array.isArray(parsed.goals)) throw new Error('Invalid format');
-            state = {
-              ...createSampleState(),
-              ...parsed,
-              isStudyingLive: false,
-              myStartedAt: null,
-            };
-            reconcileAfterGoalOrSubjectChange(null, null);
-            renderAll();
-            showToast('백업 데이터를 불러왔습니다.', 'success');
-          } catch (err) {
-            showToast('올바른 JSON 백업 파일이 아닙니다.', 'error');
-          }
-          e.target.value = '';
-        };
-        reader.readAsText(file);
-      });
-
-      document.getElementById('btn-reset-sample').addEventListener('click', () => {
-        openConfirmModal(
-          '샘플 데이터로 초기화할까요?',
-          '현재 저장된 목표·과목·할 일 기록이 기본 예시로 초기화됩니다.',
-          () => {
-            stopTimerInterval();
-            const keptUrl = state.firebaseUrl;
-            const keptSync = state.syncCode;
-            state = createSampleState();
-            state.firebaseUrl = keptUrl;
-            state.syncCode = keptSync;
-            saveState();
-            pushMyStatusToAllGroups();
-            renderAll();
-            showToast('샘플 데이터로 초기화되었습니다.');
-          }
-        );
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible' && state.firebaseUrl) {
+          pullPersonalStateFromCloud(state.syncCode, false, true);
+          syncActiveGroupFromFirebase(true);
+        }
       });
 
       // --- Boot ---
