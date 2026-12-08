@@ -1,0 +1,25 @@
+{
+  "name": "삼삼Dday💗",
+  "short_name": "삼삼Dday💗",
+  "description": "우리 둘만의 연분홍 커플 디데이 · 다이어리 · 지도",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#fff4f8",
+  "theme_color": "#fff4f8",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
