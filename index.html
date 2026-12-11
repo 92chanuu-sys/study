@@ -11,7 +11,7 @@
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='44' fill='%234f46e5'/%3E%3Cpath d='M52 60c0-6.6 5.4-12 12-12h64c6.6 0 12 5.4 12 12v76c0 4.4-3.6 8-8 8H60c-4.4 0-8-3.6-8-8V60zm22 18h44v10H74V78zm0 22h44v10H74v-10zm0 22h28v10H74v-10z' fill='%23ffffff'/%3E%3C/svg%3E" />
   <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='44' fill='%234f46e5'/%3E%3Cpath d='M52 60c0-6.6 5.4-12 12-12h64c6.6 0 12 5.4 12 12v76c0 4.4-3.6 8-8 8H60c-4.4 0-8-3.6-8-8V60zm22 18h44v10H74V78zm0 22h44v10H74v-10zm0 22h28v10H74v-10z' fill='%23ffffff'/%3E%3C/svg%3E" />
   <link id="app-manifest-link" rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22%EC%8A%A4%ED%84%B0%EB%94%94%20%ED%8A%B8%EB%9E%98%EC%BB%A4%22%2C%22short_name%22%3A%22%EC%8A%A4%ED%84%B0%EB%94%94%22%2C%22start_url%22%3A%22.%2F%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%23f8fafc%22%2C%22theme_color%22%3A%22%234f46e5%22%2C%22icons%22%3A%5B%7B%22src%22%3A%22data%3Aimage%2Fsvg%2Bxml%2C%253Csvg%2520xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%2520viewBox%3D%270%25200%2520192%2520192%27%253E%253Crect%2520width%3D%27192%27%2520height%3D%27192%27%2520rx%3D%2744%27%2520fill%3D%27%25234f46e5%27%2F%253E%253Cpath%2520d%3D%27M52%252060c0-6.6%25205.4-12%252012-12h64c6.6%25200%252012%25205.4%252012%252012v76c0%25204.4-3.6%25208-8%25208H60c-4.4%25200-8-3.6-8-8V60zm22%252018h44v10H74V78zm0%252022h44v10H74v-10zm0%252022h28v10H74v-10z%27%2520fill%3D%27%2523ffffff%27%2F%253E%253C%2Fsvg%253E%22%2C%22sizes%22%3A%22192x192%22%2C%22type%22%3A%22image%2Fsvg%2Bxml%22%2C%22purpose%22%3A%22any%20maskable%22%7D%5D%7D" />
-  <title>스터디 트래커 v2.1 — 과목별 공부시간 & 실시간 스터디 그룹</title>
+  <title>스터디 트래커 v2.2 — 과목별 공부시간 & 실시간 스터디 그룹</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <script>
@@ -93,7 +93,7 @@
         <div class="min-w-0">
           <div class="flex items-center gap-1 sm:gap-1.5">
             <h1 class="text-[13px] sm:text-lg font-bold tracking-tight whitespace-nowrap">스터디 트래커</h1>
-            <span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-indigo-50 dark:bg-indigo-950/70 text-indigo-600 dark:text-indigo-400 shrink-0">v2.1</span>
+            <span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-indigo-50 dark:bg-indigo-950/70 text-indigo-600 dark:text-indigo-400 shrink-0">v2.2</span>
           </div>
           <p class="text-xs text-slate-500 dark:text-slate-400 hidden md:block">과목별 7일 누적 공부시간 · 실시간 스터디 그룹 · 월간 캘린더</p>
         </div>
@@ -212,47 +212,11 @@
       </button>
     </nav>
 
-    <!-- TAB 1: Goals & Subject Study Time (No Chapters) -->
+    <!-- TAB 1: Goals & Subject Study Time (Ordered by Frequency: Study -> Subjects -> Goals) -->
     <section id="view-goals" class="space-y-5">
-      <!-- Goal Switcher Strip -->
-      <div class="space-y-2.5">
-        <div class="flex items-center justify-between">
-          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">나의 목표 목록</h2>
-          <span id="goals-count-label" class="text-xs text-slate-400">0개 목표</span>
-        </div>
-        <div id="goals-strip" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
-      </div>
-
-      <!-- Active Goal Detail & Subject Selection Grid -->
+      <!-- Active Goal Panel (Study Control & Subjects First) -->
       <div id="active-goal-panel" class="space-y-4">
-        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
-          <div class="min-w-0 space-y-1">
-            <div class="flex flex-wrap items-center gap-2">
-              <span id="active-goal-cat" class="px-2.5 py-0.5 rounded-md text-xs font-semibold bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400">카테고리</span>
-              <span id="active-goal-dday" class="px-2.5 py-0.5 rounded-md text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">D-Day</span>
-            </div>
-            <h2 id="active-goal-title" class="text-lg sm:text-xl font-bold text-slate-900 dark:text-white truncate">목표를 선택하세요</h2>
-            <p id="active-goal-summary" class="text-xs text-slate-500 dark:text-slate-400">아래에서 과목을 선택하고 공부 시작을 누르면 7일 누적 시간이 기록됩니다.</p>
-          </div>
-
-          <div class="flex flex-wrap items-center gap-2 shrink-0">
-            <button id="btn-open-add-subject" type="button"
-              class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs sm:text-sm font-semibold hover:opacity-90 transition-opacity">
-              <i data-lucide="plus" class="w-4 h-4"></i>
-              <span>시험 과목 추가</span>
-            </button>
-            <button id="btn-edit-active-goal" type="button" title="목표 수정"
-              class="p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-500 hover:text-slate-800 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
-              <i data-lucide="pencil" class="w-4 h-4"></i>
-            </button>
-            <button id="btn-delete-active-goal" type="button" title="목표 삭제"
-              class="p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-500 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors">
-              <i data-lucide="trash-2" class="w-4 h-4"></i>
-            </button>
-          </div>
-        </div>
-
-        <!-- Active Study Control Bar -->
+        <!-- 1. Active Study Control Bar (Most Frequent) -->
         <div id="study-action-bar" class="bg-indigo-600 dark:bg-indigo-700 text-white rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
           <div class="min-w-0 space-y-1">
             <div class="flex items-center gap-2">
@@ -269,8 +233,31 @@
           </button>
         </div>
 
+        <!-- 2. Subjects Section Header (Compact, Zero Duplication) -->
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+          <div class="flex items-center gap-2 min-w-0">
+            <h2 id="active-goal-title" class="text-sm sm:text-base font-bold text-slate-900 dark:text-white truncate">과목 선택</h2>
+            <span id="active-goal-cat" class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 shrink-0">카테고리</span>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button id="btn-open-add-subject" type="button"
+              class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs font-semibold hover:opacity-90 transition-opacity">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+              <span>과목 추가</span>
+            </button>
+            <button id="btn-edit-active-goal" type="button" title="현재 목표 수정"
+              class="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-500 hover:text-slate-800 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+              <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+            </button>
+            <button id="btn-delete-active-goal" type="button" title="현재 목표 삭제"
+              class="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-500 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors">
+              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+        </div>
+
         <!-- Subjects Grid -->
-        <div id="subjects-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+        <div id="subjects-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
 
         <!-- Empty Subjects State -->
         <div id="subjects-empty" class="hidden bg-white dark:bg-slate-900 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 p-10 text-center">
@@ -278,8 +265,17 @@
             <i data-lucide="book-plus" class="w-6 h-6"></i>
           </div>
           <h3 class="text-sm font-semibold text-slate-700 dark:text-slate-200">등록된 과목이 없습니다</h3>
-          <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">'시험 과목 추가' 버튼으로 공부할 과목을 등록하고 선택해 보세요.</p>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">'과목 추가' 버튼으로 공부할 과목을 등록하고 선택해 보세요.</p>
         </div>
+      </div>
+
+      <!-- 3. Goal Switcher Strip (Lower Frequency, Moved Below Subjects) -->
+      <div class="space-y-2.5 pt-2 border-t border-slate-200/70 dark:border-slate-800/80">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">나의 목표 전환</h2>
+          <span id="goals-count-label" class="text-xs text-slate-400">0개 목표</span>
+        </div>
+        <div id="goals-strip" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
       </div>
 
       <!-- Empty Goals State -->
@@ -292,32 +288,9 @@
       </div>
     </section>
 
-    <!-- TAB 2: Study Groups (Firebase Realtime Database Synced) -->
+    <!-- TAB 2: Study Groups (Ordered by Frequency: Groups/Members -> Slim Profile -> DB Status) -->
     <section id="view-groups" class="hidden space-y-5">
-      <!-- Firebase Connection Status Banner -->
-      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 shadow-sm">
-        <div class="flex items-center gap-2.5 min-w-0">
-          <span id="fb-status-dot" class="w-2.5 h-2.5 rounded-full bg-amber-400 shrink-0"></span>
-          <div class="min-w-0">
-            <p id="fb-status-text" class="text-xs font-semibold text-slate-800 dark:text-slate-100 truncate">Firebase 연결 확인 중...</p>
-            <p id="fb-status-sub" class="text-[11px] text-slate-500 dark:text-slate-400 truncate">study-8e05f Realtime Database</p>
-          </div>
-        </div>
-        <div class="flex items-center gap-2 shrink-0">
-          <button id="btn-fb-sync-now" type="button"
-            class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors">
-            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
-            <span>지금 동기화</span>
-          </button>
-          <button id="btn-open-fb-settings" type="button"
-            class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold text-slate-600 dark:text-slate-300 transition-colors">
-            <i data-lucide="settings" class="w-3.5 h-3.5"></i>
-            <span>DB 설정</span>
-          </button>
-        </div>
-      </div>
-
-      <!-- Group Switcher & Create/Join Bar -->
+      <!-- 1. Group Switcher & Create/Join Bar -->
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div id="groups-tabs" class="flex flex-wrap items-center gap-2"></div>
         <div class="flex items-center gap-2 shrink-0">
@@ -334,7 +307,7 @@
         </div>
       </div>
 
-      <!-- Active Group Workspace -->
+      <!-- 2. Active Group Workspace -->
       <div id="active-group-panel" class="grid grid-cols-1 lg:grid-cols-12 gap-5">
         <!-- Left: Live Group Members & Shared Time -->
         <div class="lg:col-span-8 space-y-4">
@@ -382,7 +355,7 @@
             <!-- Members List -->
             <div class="pt-4 space-y-2.5">
               <div class="flex items-center justify-between">
-                <h3 class="text-xs font-bold text-slate-500 dark:text-slate-400">멤버별 실시간 현황 · 오늘 공부시간 / 10시간 목표</h3>
+                <h3 class="text-xs font-bold text-slate-500 dark:text-slate-400">멤버별 실시간 현황 · 오늘 / 10시간 목표</h3>
                 <span id="group-last-sync" class="text-[11px] text-slate-400">동기화 대기</span>
               </div>
               <ul id="group-members-list" class="space-y-3"></ul>
@@ -390,40 +363,25 @@
           </div>
         </div>
 
-        <!-- Right: My Live Status Control -->
+        <!-- Right: Slim My Group Profile & Quick Toggle (Removed Duplicate KPI Stats) -->
         <div class="lg:col-span-4 space-y-4">
           <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm p-5 space-y-4">
             <div class="flex items-center justify-between">
-              <h3 class="text-sm font-bold">내 공부 상태 공유</h3>
+              <h3 class="text-sm font-bold">내 그룹 설정</h3>
               <span id="my-live-badge" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">휴식 중</span>
             </div>
 
             <div class="space-y-3">
               <div>
-                <label for="my-nickname-input" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">내 닉네임</label>
+                <label for="my-nickname-input" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">표시 닉네임</label>
                 <input id="my-nickname-input" type="text" maxlength="16" placeholder="닉네임 입력"
                   class="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
               </div>
               <div>
-                <label for="my-subject-select" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">공부할 과목 선택</label>
+                <label for="my-subject-select" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">공유할 공부 과목</label>
                 <select id="my-subject-select"
                   class="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
                 </select>
-              </div>
-            </div>
-
-            <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 space-y-2">
-              <div class="flex items-center justify-between text-xs">
-                <span class="text-slate-500 dark:text-slate-400">오늘 / 10시간 목표</span>
-                <span id="my-shared-today-pct" class="font-bold text-indigo-600 dark:text-indigo-400">0%</span>
-              </div>
-              <p id="my-shared-time-display" class="text-2xl font-bold tabular-nums text-slate-900 dark:text-white">00:00:00</p>
-              <div class="w-full h-2 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
-                <div id="my-shared-today-bar" class="h-full bg-indigo-600 rounded-full progress-bar-fill" style="width: 0%"></div>
-              </div>
-              <div class="flex items-center justify-between text-xs pt-1 border-t border-slate-200/70 dark:border-slate-700/70">
-                <span class="text-slate-500 dark:text-slate-400">최근 7일 누적</span>
-                <span id="my-shared-week-display" class="font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">0시간 0분</span>
               </div>
             </div>
 
@@ -443,6 +401,29 @@
         </div>
         <h3 class="text-base font-bold text-slate-800 dark:text-slate-100">참여 중인 공부 그룹이 없습니다</h3>
         <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">'그룹 만들기'로 새 방을 만들거나, 친구의 '초대코드 참여'로 바로 합류해 보세요.</p>
+      </div>
+
+      <!-- 3. Firebase Connection Status Banner (Lowest Frequency, Placed at Bottom) -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 shadow-sm">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span id="fb-status-dot" class="w-2.5 h-2.5 rounded-full bg-amber-400 shrink-0"></span>
+          <div class="min-w-0">
+            <p id="fb-status-text" class="text-xs font-semibold text-slate-800 dark:text-slate-100 truncate">Firebase 연결 확인 중...</p>
+            <p id="fb-status-sub" class="text-[11px] text-slate-500 dark:text-slate-400 truncate">study-8e05f Realtime Database</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button id="btn-fb-sync-now" type="button"
+            class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors">
+            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+            <span>지금 동기화</span>
+          </button>
+          <button id="btn-open-fb-settings" type="button"
+            class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold text-slate-600 dark:text-slate-300 transition-colors">
+            <i data-lucide="settings" class="w-3.5 h-3.5"></i>
+            <span>DB 설정</span>
+          </button>
+        </div>
       </div>
     </section>
 
@@ -517,20 +498,22 @@
         </div>
       </div>
 
-      <!-- Auto Cloud Sync Card (PC <-> Mobile) -->
-      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm p-5 space-y-4">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <div>
-            <div class="flex items-center gap-2">
-              <h2 class="text-base font-bold">기기 간 클라우드 자동 동기화</h2>
-              <span id="cloud-sync-badge" class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300">자동 저장 켜짐</span>
-            </div>
-            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">목표·과목·날짜별 공부 기록이 Firebase에 자동 저장됩니다. 다른 기기에서 같은 코드를 연결하면 기록이 그대로 이어집니다.</p>
+      <!-- Auto Cloud Sync Card (Collapsible, Lower Frequency) -->
+      <details class="group bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm p-5">
+        <summary class="list-none cursor-pointer flex flex-wrap items-center justify-between gap-2 select-none">
+          <div class="flex items-center gap-2 min-w-0">
+            <i data-lucide="cloud" class="w-4 h-4 text-indigo-500 shrink-0"></i>
+            <h2 class="text-sm sm:text-base font-bold">기기 간 클라우드 동기화</h2>
+            <span id="cloud-sync-badge" class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300">자동 저장 켜짐</span>
           </div>
-          <span id="cloud-last-saved" class="text-[11px] text-slate-400 shrink-0">동기화 대기</span>
-        </div>
+          <div class="flex items-center gap-2 text-[11px] text-slate-400 shrink-0">
+            <span id="cloud-last-saved">동기화 대기</span>
+            <i data-lucide="chevron-down" class="w-4 h-4 transition-transform group-open:rotate-180"></i>
+          </div>
+        </summary>
 
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
+        <p class="text-xs text-slate-500 dark:text-slate-400 mt-3">목표·과목·날짜별 공부 기록이 Firebase에 자동 저장됩니다. 다른 기기에서 같은 코드를 연결하면 기록이 그대로 이어집니다.</p>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-3">
           <!-- My Sync Code -->
           <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70 space-y-2.5">
             <p class="text-xs font-semibold text-slate-600 dark:text-slate-300">내 개인 동기화 코드</p>
@@ -567,11 +550,11 @@
             <p class="text-[11px] text-slate-400">기존 기기에서 복사한 코드를 입력하면 클라우드 데이터를 불러오고 이후부터 자동 동기화됩니다.</p>
           </form>
         </div>
-      </div>
+      </details>
     </section>
 
     <footer class="pt-4 pb-6 text-center text-[11px] text-slate-400 dark:text-slate-500">
-      스터디 트래커 <span class="font-semibold text-slate-500 dark:text-slate-400">v2.1</span> · Firebase Realtime Database 실시간 동기화
+      스터디 트래커 <span class="font-semibold text-slate-500 dark:text-slate-400">v2.2</span> · Firebase Realtime Database 실시간 동기화
     </footer>
   </main>
 
@@ -1034,7 +1017,6 @@
       let cloudSaveTimer = null;
       let liveTickerInterval = null;
       let lastGroupOrderKey = '';
-      let lastSeenCheerAt = Date.now();
 
       function loadState() {
         try {
@@ -1157,14 +1139,30 @@
         return (goal.subjects || []).reduce((sum, s) => sum + getSubject7DaySeconds(s.id), 0);
       }
 
+      // Splits elapsed study time accurately across midnight boundaries (e.g. 23:40 -> 00:20)
+      function addSessionAcrossMidnight(startMs, endMs, subId) {
+        let cursor = Math.min(startMs, endMs);
+        const finalMs = Math.max(startMs, endMs);
+        while (cursor < finalMs) {
+          const d = new Date(cursor);
+          const dateKey = formatLocalDate(d);
+          const nextMidnight = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1, 0, 0, 0, 0).getTime();
+          const segEnd = Math.min(finalMs, nextMidnight);
+          const secs = Math.floor((segEnd - cursor) / 1000);
+          if (secs > 0) {
+            if (!state.dailyLogs[dateKey]) state.dailyLogs[dateKey] = {};
+            state.dailyLogs[dateKey][subId] = (Number(state.dailyLogs[dateKey][subId]) || 0) + secs;
+          }
+          cursor = nextMidnight;
+        }
+      }
+
       function commitLiveSessionToLogs() {
         if (!state.isStudyingLive || !state.studyStartedAt) return;
-        const elapsed = getCurrentLiveElapsed();
         const subId = state.studyingSubjectId || state.selectedSubjectId || 'general';
-        if (elapsed > 0) {
-          const todayKey = getTodayKey();
-          if (!state.dailyLogs[todayKey]) state.dailyLogs[todayKey] = {};
-          state.dailyLogs[todayKey][subId] = (Number(state.dailyLogs[todayKey][subId]) || 0) + elapsed;
+        const now = Date.now();
+        if (now > state.studyStartedAt) {
+          addSessionAcrossMidnight(state.studyStartedAt, now, subId);
         }
         state.isStudyingLive = false;
         state.studyStartedAt = null;
@@ -1233,6 +1231,7 @@
       // --- Full-Screen Tiered Cheer Celebration Engine ---
       let cheerFxRaf = null;
       let cheerFxTimers = [];
+      let cheerFxResizeHandler = null;
 
       function stopCheerFx() {
         if (cheerFxRaf) {
@@ -1241,6 +1240,10 @@
         }
         cheerFxTimers.forEach((t) => clearTimeout(t));
         cheerFxTimers = [];
+        if (cheerFxResizeHandler) {
+          window.removeEventListener('resize', cheerFxResizeHandler);
+          cheerFxResizeHandler = null;
+        }
         const canvas = document.getElementById('cheer-fx-canvas');
         if (canvas) {
           const ctx = canvas.getContext('2d');
@@ -1335,6 +1338,8 @@
           ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         };
         resize();
+        cheerFxResizeHandler = resize;
+        window.addEventListener('resize', resize);
 
         const W = () => window.innerWidth;
         const H = () => window.innerHeight;
@@ -1421,10 +1426,13 @@
           spawnConfetti(level === 2 ? 22 : level === 3 ? 65 : level === 4 ? 105 : 150);
         }
 
+        let pendingBursts = 0;
         if (level >= 3) {
           const burstCount = level === 3 ? 2 : level === 4 ? 5 : 9;
+          pendingBursts = burstCount;
           for (let b = 0; b < burstCount; b++) {
             const tid = setTimeout(() => {
+              pendingBursts = Math.max(0, pendingBursts - 1);
               const cx = W() * (0.16 + Math.random() * 0.68);
               const cy = H() * (0.14 + Math.random() * 0.48);
               spawnFirework(cx, cy, level >= 5 ? 46 : level === 4 ? 36 : 24);
@@ -1476,7 +1484,7 @@
             ctx.restore();
           }
 
-          if (particles.length > 0 || cheerFxTimers.length > 0) {
+          if (particles.length > 0 || pendingBursts > 0) {
             cheerFxRaf = requestAnimationFrame(tick);
           } else {
             cheerFxRaf = null;
@@ -1936,8 +1944,7 @@
         }
       }
 
-      async function syncActiveGroupFromFirebase(silent) {
-        const code = state.activeGroupCode;
+      async function syncGroupByCodeFromFirebase(code, silent) {
         if (!code || !state.firebaseUrl) return;
         try {
           const res = await fetch(`${state.firebaseUrl}/study_groups/${encodeURIComponent(code)}.json`);
@@ -1988,14 +1995,28 @@
             const syncEl = document.getElementById('group-last-sync');
             if (syncEl) syncEl.textContent = '최근 동기화 ' + nowStr;
             renderLiveHeaderPill();
-            if (activeTab === 'groups') renderGroups();
-            if (!silent) showToast('그룹 현황을 최신 상태로 동기화했습니다.', 'success');
+            updateHeaderCheerBadge();
+            if (activeTab === 'groups' && code === state.activeGroupCode) renderGroups();
+            if (!silent && code === state.activeGroupCode) showToast('그룹 현황을 최신 상태로 동기화했습니다.', 'success');
           }
         } catch (err) {
           fbConnected = false;
           fbErrorMsg = '동기화 중 네트워크 오류가 발생했습니다.';
           updateFbStatusUI();
         }
+      }
+
+      async function syncActiveGroupFromFirebase(silent) {
+        await syncGroupByCodeFromFirebase(state.activeGroupCode, silent);
+      }
+
+      async function syncAllJoinedGroupsFromFirebase(silent) {
+        if (!state.firebaseUrl || !state.joinedGroupCodes.length) return;
+        for (const code of state.joinedGroupCodes) {
+          await syncGroupByCodeFromFirebase(code, true);
+        }
+        updateHeaderCheerBadge();
+        if (!silent) showToast('모든 참여 그룹을 동기화했습니다.', 'success');
       }
 
       // --- Helpers ---
@@ -2046,7 +2067,6 @@
         const activeGrp = getActiveGroup();
         const studyingCount = getGroupMembersArray(activeGrp).filter((m) => m.studying).length;
         document.getElementById('tab-group-live-count').textContent = studyingCount;
-        updateHeaderCheerBadge();
       }
 
       function renderKPIs() {
@@ -2170,14 +2190,10 @@
         }).join('');
 
         const ac = COLOR_MAP[activeGoal.color] || COLOR_MAP.indigo;
-        const adday = calcDday(activeGoal.targetDate);
         const catEl = document.getElementById('active-goal-cat');
         catEl.textContent = activeGoal.category;
-        catEl.className = 'px-2.5 py-0.5 rounded-md text-xs font-semibold ' + ac.soft + ' ' + ac.text;
-        document.getElementById('active-goal-dday').textContent = adday ? adday.label + ' (' + activeGoal.targetDate + ')' : '목표일 미설정';
-        document.getElementById('active-goal-title').textContent = activeGoal.name;
-        document.getElementById('active-goal-summary').textContent =
-          `시험 과목 ${activeGoal.subjects.length}개 · 최근 7일 누적 ${formatKoreanDuration(getGoal7DaySeconds(activeGoal))}`;
+        catEl.className = 'px-2 py-0.5 rounded-md text-[11px] font-semibold shrink-0 ' + ac.soft + ' ' + ac.text;
+        document.getElementById('active-goal-title').textContent = activeGoal.name + ' · 시험 과목';
 
         renderStudyActionBar();
 
@@ -2403,12 +2419,7 @@
           mySubSel.value = state.selectedSubjectId;
         }
 
-        const myToday = getTodayTotalSeconds();
-        const myPct = calcGoalPct(myToday);
-        document.getElementById('my-shared-time-display').textContent = formatHMS(myToday);
-        document.getElementById('my-shared-today-pct').textContent = myPct + '%';
-        document.getElementById('my-shared-today-bar').style.width = myPct + '%';
-        document.getElementById('my-shared-week-display').textContent = formatKoreanDuration(getWeekTotalSeconds());
+        // Today & 7-day totals are displayed in top KPIs and in the member row (no duplicate box)
 
         const myBadge = document.getElementById('my-live-badge');
         const liveBtn = document.getElementById('btn-group-live-toggle');
@@ -2583,6 +2594,7 @@
         applyTheme();
         updateFbStatusUI();
         renderLiveHeaderPill();
+        updateHeaderCheerBadge();
         renderKPIs();
         renderGoalsAndSubjects();
         renderGroups();
@@ -2632,6 +2644,20 @@
       function startLiveLoops() {
         if (liveTickerInterval) clearInterval(liveTickerInterval);
         liveTickerInterval = setInterval(() => {
+          // Auto-split session at midnight if studying across days
+          if (state.isStudyingLive && state.studyStartedAt) {
+            const startedKey = formatLocalDate(new Date(state.studyStartedAt));
+            if (startedKey !== getTodayKey()) {
+              const subId = state.studyingSubjectId || state.selectedSubjectId || 'general';
+              const now = Date.now();
+              addSessionAcrossMidnight(state.studyStartedAt, now, subId);
+              state.studyStartedAt = now;
+              saveState();
+              pushMyStatusToAllGroups();
+              renderAll();
+            }
+          }
+
           renderLiveHeaderPill();
 
           if (state.isStudyingLive) {
@@ -2682,10 +2708,6 @@
 
               const myToday = getTodayTotalSeconds();
               const myPct = calcGoalPct(myToday);
-              document.getElementById('my-shared-time-display').textContent = formatHMS(myToday);
-              document.getElementById('my-shared-today-pct').textContent = myPct + '%';
-              document.getElementById('my-shared-today-bar').style.width = myPct + '%';
-              document.getElementById('my-shared-week-display').textContent = formatKoreanDuration(getWeekTotalSeconds());
 
               const totalSecs = members.reduce((acc, m) => acc + getMemberTodaySeconds(m), 0);
               const totEl = document.getElementById('group-stat-total-time');
@@ -2947,7 +2969,7 @@
         const ok = await detectFirebaseEndpoint();
         if (ok) {
           await ensureDefaultGroupInFirebase(state.activeGroupCode);
-          await syncActiveGroupFromFirebase(true);
+          await syncAllJoinedGroupsFromFirebase(true);
           await pushPersonalStateToCloud(true);
           showToast('Firebase 데이터베이스에 연결되었습니다!', 'success');
         } else {
@@ -3278,7 +3300,7 @@
         const dateKey = document.getElementById('edit-cal-date-input').value || calSelectedDateKey || getTodayKey();
         const subjectId = document.getElementById('edit-cal-subject').value || 'general';
         const hrs = Math.max(0, Math.min(24, parseInt(document.getElementById('edit-cal-hours').value, 10) || 0));
-        const mins = Math.max(0, Math.min(59, parseInt(document.getElementById('edit-cal-minutes').value, 10) || 0));
+        const mins = hrs === 24 ? 0 : Math.max(0, Math.min(59, parseInt(document.getElementById('edit-cal-minutes').value, 10) || 0));
         const totalSecs = Math.min(24 * 3600, hrs * 3600 + mins * 60);
 
         // If editing today while live timer is running, commit current live elapsed cleanly and reset start
@@ -3313,7 +3335,10 @@
       });
 
       // --- Header Cheer Fullscreen Overlay Controls ---
-      document.getElementById('btn-open-cheer-view').addEventListener('click', openCheerFullscreenOverlay);
+      document.getElementById('btn-open-cheer-view').addEventListener('click', async () => {
+        openCheerFullscreenOverlay();
+        await syncAllJoinedGroupsFromFirebase(true);
+      });
       document.getElementById('btn-close-cheer-overlay').addEventListener('click', closeCheerFullscreenOverlay);
       document.getElementById('btn-close-cheer-overlay-x').addEventListener('click', closeCheerFullscreenOverlay);
       document.getElementById('btn-replay-cheer-fx').addEventListener('click', () => {
@@ -3387,7 +3412,7 @@
       document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'visible' && state.firebaseUrl) {
           pullPersonalStateFromCloud(state.syncCode, false, true);
-          syncActiveGroupFromFirebase(true);
+          syncAllJoinedGroupsFromFirebase(true);
         }
       });
 
@@ -3402,7 +3427,7 @@
           const pulled = await pullPersonalStateFromCloud(state.syncCode, false, true);
           if (!pulled) await pushPersonalStateToCloud(true);
           await ensureDefaultGroupInFirebase(state.activeGroupCode);
-          await syncActiveGroupFromFirebase(true);
+          await syncAllJoinedGroupsFromFirebase(true);
         }
       })();
     })();
